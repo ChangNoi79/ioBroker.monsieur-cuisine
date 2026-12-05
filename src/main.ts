@@ -1,170 +1,354 @@
 /*
- * Created with @iobroker/create-adapter v3.1.5
+ * ioBroker.monsieur-cuisine – live status of the Lidl Monsieur Cuisine Smart (MC3.0).
+ *
+ * Unofficial. The cloud protocol was worked out by MrVain74 in ha-monsieur-cuisine
+ * (MIT License, Copyright (c) 2026 MrVain74); this adapter is a TypeScript port.
  */
-
-// The adapter-core module gives you access to the core ioBroker functions
-// you need to create an adapter
 import * as utils from '@iobroker/adapter-core';
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
+import { McAuthError, type PkcePair, authorizeUrl, newPkce, parseRedirect } from './lib/auth';
+import { type DeviceStatus, isConnected, openGrpcStream } from './lib/grpc';
+import { LiveConnection } from './lib/live';
+import { RecipeClient } from './lib/recipes';
+import { Session, type SessionData, newSessionData } from './lib/session';
+import { DONE_STATES, type LiveStatus, RUNNING_STATES, decodeStatus, formatDuration } from './lib/status';
+import { STATE_DEFS } from './lib/states';
+import { stepInfo } from './lib/steps';
 
-// Load your modules here, e.g.:
-// import * as fs from 'fs';
+/** Only this model is decoded. */
+const LIVE_MODEL = 'MC3.0';
+/** A login link is valid for this long. */
+const PENDING_LOGIN_MAX_AGE_MS = 30 * 60_000;
+const SESSION_FILE = 'session.json';
+
+interface StoredFile {
+    session: SessionData;
+    pendingLogin?: PkcePair & { created: number };
+}
 
 class MonsieurCuisine extends utils.Adapter {
+    private stored: StoredFile = { session: newSessionData() };
+    private session?: Session;
+    private live?: LiveConnection;
+    private recipes?: RecipeClient;
+    private lastStatus?: LiveStatus;
+    private lastState = '';
+    private foreignModels = new Set<string>();
+    private loginBusy = false;
+    private german = true;
+
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
-        super({
-            ...options,
-            name: 'monsieur-cuisine',
-        });
+        super({ ...options, name: 'monsieur-cuisine' });
         this.on('ready', this.onReady.bind(this));
-        this.on('stateChange', this.onStateChange.bind(this));
-        // this.on('objectChange', this.onObjectChange.bind(this));
-        // this.on('message', this.onMessage.bind(this));
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
 
-    /**
-     * Is called when databases are connected and adapter received configuration.
-     */
     private async onReady(): Promise<void> {
-        // Initialize your adapter here
+        await this.setState('info.connection', false, true);
+        await this.createStates();
+        try {
+            const sys = await this.getForeignObjectAsync('system.config');
+            this.german = (sys?.common?.language ?? 'de') === 'de';
+        } catch {
+            // keep default
+        }
 
-        // Reset the connection indicator during startup
-        this.setState('info.connection', false, true);
-
-        // The adapters config (in the instance object everything under the attribute "native") is accessible via
-        // this.config:
-        this.log.debug('config option1: ${this.config.option1}');
-        this.log.debug('config option2: ${this.config.option2}');
-
-        /*
-		For every state in the system there has to be also an object of type state
-		Here a simple template for a boolean variable named "testVariable"
-		Because every adapter instance uses its own unique namespace variable names can't collide with other adapters variables
-
-		IMPORTANT: State roles should be chosen carefully based on the state's purpose.
-		           Please refer to the state roles documentation for guidance:
-		           https://www.iobroker.net/#en/documentation/dev/stateroles.md
-		*/
-        await this.setObjectNotExistsAsync('testVariable', {
-            type: 'state',
-            common: {
-                name: 'testVariable',
-                type: 'boolean',
-                role: 'indicator',
-                read: true,
-                write: true,
-            },
-            native: {},
+        await this.loadStored();
+        const fetchFn = (url: string, init?: RequestInit): Promise<Response> => fetch(url, init);
+        this.session = new Session(fetchFn, this.stored.session, data => this.saveSession(data), this.log);
+        this.recipes = new RecipeClient(fetchFn, force => this.session!.getJwt(force), this.config.language || 'de-DE');
+        this.live = new LiveConnection({
+            open: openGrpcStream,
+            getJwt: force => this.session!.getJwt(force),
+            userId: () => this.session?.userId,
+            companionAppId: () => this.session!.companionAppId,
+            onStatus: st => this.handleMessage(st),
+            onConnection: c => void this.setStateChangedAsync('info.connection', c, true),
+            onLoginRequired: err => void this.loginRequired(err),
+            log: this.log,
         });
 
-        // In order to get state updates, you need to subscribe to them. The following line adds a subscription for our variable we have created above.
-        this.subscribeStates('testVariable');
-        // You can also add a subscription for multiple states. The following line watches all states starting with "lights."
-        // this.subscribeStates('lights.*');
-        // Or, if you really must, you can also watch all states. Don't do this if you don't need to. Otherwise this will cause a lot of unnecessary load on the system:
-        // this.subscribeStates('*');
-
-        /*
-			setState examples
-			you will notice that each setState will cause the stateChange event to fire (because of above subscribeStates cmd)
-		*/
-        // the variable testVariable is set to true as command (ack=false)
-        await this.setState('testVariable', true);
-
-        // same thing, but the value is flagged "ack"
-        // ack should be always set to true if the value is received from or acknowledged from the target system
-        await this.setState('testVariable', { val: true, ack: true });
-
-        // same thing, but the state is deleted after 30s (getState will return null afterwards)
-        await this.setState('testVariable', { val: true, ack: true, expire: 30 });
-
-        // examples for the checkPassword/checkGroup functions
-        const pwdResult = await this.checkPasswordAsync('admin', 'iobroker');
-        this.log.info(`check user admin pw iobroker: ${JSON.stringify(pwdResult)}`);
-
-        const groupResult = await this.checkGroupAsync('admin', 'admin');
-        this.log.info(`check group user admin group admin: ${JSON.stringify(groupResult)}`);
+        if (this.session.hasCredentials()) {
+            await this.setStateChangedAsync('info.loginRequired', false, true);
+            this.live.start();
+        } else {
+            await this.setStateChangedAsync('info.loginRequired', true, true);
+            this.log.info(
+                this.german
+                    ? 'Noch nicht angemeldet. Bitte in den Adapter-Einstellungen bei Lidl anmelden.'
+                    : 'Not logged in yet. Please log in with Lidl in the adapter settings.',
+            );
+        }
     }
 
-    /**
-     * Is called when adapter shuts down - callback has to be called under any circumstances!
-     *
-     * @param callback - Callback function
-     */
     private onUnload(callback: () => void): void {
         try {
-            // Here you must clear all timeouts or intervals that may still be active
-            // clearTimeout(timeout1);
-            // clearTimeout(timeout2);
-            // ...
-            // clearInterval(interval1);
-
-            callback();
-        } catch (error) {
-            this.log.error(`Error during unloading: ${(error as Error).message}`);
+            this.live?.stop();
+            void this.setState('info.connection', false, true);
+        } finally {
             callback();
         }
     }
 
-    // If you need to react to object changes, uncomment the following block and the corresponding line in the constructor.
-    // You also need to subscribe to the objects with `this.subscribeObjects`, similar to `this.subscribeStates`.
-    // /**
-    //  * Is called if a subscribed object changes
-    //  */
-    // private onObjectChange(id: string, obj: ioBroker.Object | null | undefined): void {
-    //     if (obj) {
-    //         // The object was changed
-    //         this.log.info(`object ${id} changed: ${JSON.stringify(obj)}`);
-    //     } else {
-    //         // The object was deleted
-    //         this.log.info(`object ${id} deleted`);
-    //     }
-    // }
+    // --- states --------------------------------------------------------------------
 
-    /**
-     * Is called if a subscribed state changes
-     *
-     * @param id - State ID
-     * @param state - State object
-     */
-    private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
-        if (state) {
-            // The state was changed
-            this.log.info(`state ${id} changed: ${state.val} (ack = ${state.ack})`);
-
-            if (state.ack === false) {
-                // This is a command from the user (e.g., from the UI or other adapter)
-                // and should be processed by the adapter
-                this.log.info(`User command received for ${id}: ${state.val}`);
-
-                // TODO: Add your control logic here
+    private async createStates(): Promise<void> {
+        for (const def of STATE_DEFS) {
+            if (def.id.startsWith('debug') && !this.config.debugFrames) {
+                continue;
             }
-        } else {
-            // The object was deleted or the state value has expired
-            this.log.info(`state ${id} deleted`);
+            await this.extendObjectAsync(def.id, {
+                type: def.type,
+                common: def.common as ioBroker.StateCommon,
+                native: {},
+            } as ioBroker.SettableObject);
+        }
+        if (!this.config.debugFrames) {
+            await this.delObjectAsync('debug', { recursive: true }).catch(() => undefined);
         }
     }
-    // If you need to accept messages in your adapter, uncomment the following block and the corresponding line in the constructor.
-    // /**
-    //  * Some message was sent to this instance over message box. Used by email, pushover, text2speech, ...
-    //  * Using this method requires "common.messagebox" property to be set to true in io-package.json
-    //  */
-    //
-    // private onMessage(obj: ioBroker.Message): void {
-    //     if (typeof obj === 'object' && obj.message) {
-    //         if (obj.command === 'send') {
-    //             // e.g. send email or pushover or whatever
-    //             this.log.info('send command');
-    //             // Send response in callback if required
-    //             if (obj.callback) this.sendTo(obj.from, obj.command, 'Message received', obj.callback);
-    //         }
-    //     }
-    // }
+
+    private async set(id: string, val: ioBroker.StateValue | undefined): Promise<void> {
+        await this.setStateChangedAsync(id, val === undefined ? null : val, true);
+    }
+
+    // --- token storage -------------------------------------------------------------
+    // Tokens change all the time, so they are not kept in `native` (a change would restart the
+    // adapter). They are stored encrypted (system secret) in the instance data directory: not in
+    // the states DB, not visible in the object browser, not picked up by history adapters.
+
+    private sessionFile(): string {
+        return path.join(utils.getAbsoluteInstanceDataDir(this), SESSION_FILE);
+    }
+
+    private async loadStored(): Promise<void> {
+        try {
+            const raw = await fs.readFile(this.sessionFile(), 'utf8');
+            const parsed = JSON.parse(this.decrypt(raw)) as StoredFile;
+            if (parsed?.session?.companionAppId) {
+                this.stored = parsed;
+            }
+        } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+                this.log.warn(`Stored session could not be read, a new login is needed: ${(err as Error).message}`);
+            }
+        }
+    }
+
+    private async writeStored(): Promise<void> {
+        const file = this.sessionFile();
+        await fs.mkdir(path.dirname(file), { recursive: true });
+        const tmp = `${file}.tmp`;
+        await fs.writeFile(tmp, this.encrypt(JSON.stringify(this.stored)), { encoding: 'utf8', mode: 0o600 });
+        await fs.rename(tmp, file);
+    }
+
+    private async saveSession(data: SessionData): Promise<void> {
+        this.stored = { ...this.stored, session: data };
+        await this.writeStored();
+    }
+
+    // --- login flow (admin) --------------------------------------------------------
+
+    private async loginRequired(err: Error): Promise<void> {
+        this.log.warn(
+            this.german
+                ? `Neue Lidl-Anmeldung nötig (${err.message}). Bitte in den Adapter-Einstellungen neu anmelden.`
+                : `New Lidl login required (${err.message}). Please log in again in the adapter settings.`,
+        );
+        await this.setStateChangedAsync('info.loginRequired', true, true);
+        await this.setStateChangedAsync('info.connection', false, true);
+    }
+
+    private async onMessage(obj: ioBroker.Message): Promise<void> {
+        if (!obj?.command || !obj.callback) {
+            return;
+        }
+        const reply = (res: Record<string, unknown>): void => this.sendTo(obj.from, obj.command, res, obj.callback);
+        try {
+            if (obj.command === 'getLoginUrl') {
+                const pkce = newPkce();
+                this.stored = { ...this.stored, pendingLogin: { ...pkce, created: Date.now() } };
+                await this.writeStored();
+                const url = authorizeUrl(pkce, this.config.country || 'DE', this.config.language || 'de-DE');
+                reply({ openUrl: url, window: '_blank', result: url });
+            } else if (obj.command === 'login') {
+                const msg = obj.message as { redirect?: string } | string | undefined;
+                const redirect = typeof msg === 'string' ? msg : (msg?.redirect ?? '');
+                reply({ result: await this.finishLogin(redirect) });
+            } else {
+                reply({ error: `Unknown command ${obj.command}` });
+            }
+        } catch (err) {
+            const text = err instanceof Error ? err.message : String(err);
+            this.log.warn(`${obj.command}: ${text}`);
+            reply({ error: text });
+        }
+    }
+
+    private async finishLogin(redirect: string): Promise<string> {
+        const pending = this.stored.pendingLogin;
+        if (!pending || Date.now() - pending.created > PENDING_LOGIN_MAX_AGE_MS) {
+            throw new Error(
+                this.german
+                    ? 'Kein gültiger Anmeldelink offen. Bitte zuerst „Lidl-Anmeldelink erzeugen“ klicken.'
+                    : 'No valid login link pending. Please click "Create Lidl login link" first.',
+            );
+        }
+        const { code, state } = parseRedirect(redirect);
+        if (state && state !== pending.state) {
+            throw new McAuthError(
+                this.german
+                    ? 'Die Adresse gehört zu einem älteren Anmeldelink. Bitte den neuesten Link verwenden.'
+                    : 'The address belongs to an older login link. Please use the latest link.',
+            );
+        }
+        if (this.loginBusy) {
+            throw new Error(this.german ? 'Anmeldung läuft bereits' : 'Login already running');
+        }
+        this.loginBusy = true;
+        try {
+            this.live?.stop();
+            await this.session!.loginWithCode(code, pending.verifier);
+            // a code can be redeemed only once
+            this.stored = { ...this.stored, pendingLogin: undefined };
+            await this.writeStored();
+        } finally {
+            this.loginBusy = false;
+        }
+        await this.setStateChangedAsync('info.loginRequired', false, true);
+        this.live?.start();
+        return this.german
+            ? 'Angemeldet. Der Adapter verbindet sich jetzt.'
+            : 'Logged in. The adapter is connecting now.';
+    }
+
+    // --- live messages -------------------------------------------------------------
+
+    private handleMessage(msg: DeviceStatus): void {
+        // raw frame only at debug level; device and user ids are left out
+        this.log.debug(
+            `Raw frame: model=${msg.deviceModel} status=${msg.iotConnectionStatus} extraInfo=${msg.extraInfo} hexCommand=${msg.hexCommand}`,
+        );
+        if (this.config.debugFrames) {
+            void this.set(
+                'debug.lastFrame',
+                JSON.stringify({
+                    ts: Date.now(),
+                    model: msg.deviceModel,
+                    iotConnectionStatus: msg.iotConnectionStatus,
+                    eventTimestamp: msg.eventTimestamp,
+                    hexCommand: msg.hexCommand,
+                    extraInfo: msg.extraInfo,
+                }),
+            );
+        }
+        void this.applyMessage(msg).catch(err => this.log.warn(`Could not update states: ${(err as Error).message}`));
+    }
+
+    private async applyMessage(msg: DeviceStatus): Promise<void> {
+        const online = isConnected(msg);
+        await this.set('device.online', online);
+        if (msg.deviceModel) {
+            await this.set('device.model', msg.deviceModel);
+        }
+        if (msg.deviceCustomName) {
+            await this.set('device.name', msg.deviceCustomName);
+        }
+        await this.set('status.lastUpdate', Date.now());
+
+        const model = msg.deviceModel || '';
+        if (model && !model.includes(LIVE_MODEL)) {
+            if (!this.foreignModels.has(model)) {
+                this.foreignModels.add(model);
+                this.log.info(
+                    `Model ${model} is not decoded (only ${LIVE_MODEL}). Enable debug log to record raw frames.`,
+                );
+            }
+            return;
+        }
+        if (!msg.extraInfo && !msg.hexCommand) {
+            if (!online) {
+                await this.set('status.running', false);
+            }
+            return;
+        }
+
+        const st = decodeStatus(msg.hexCommand || undefined, msg.extraInfo || undefined);
+        if (st.problems.length) {
+            this.log.debug(`Decoding notes: ${st.problems.join('; ')}`);
+        }
+        this.lastStatus = st;
+        const state = st.commandType ?? '';
+        await this.set('status.state', state);
+        await this.set('status.running', online && RUNNING_STATES.has(state));
+
+        // event-like flags for scripts
+        if (state && state !== this.lastState) {
+            if (DONE_STATES.has(state)) {
+                await this.set('status.finished', true);
+            } else if (RUNNING_STATES.has(state) || state === 'prepare') {
+                await this.set('status.finished', false);
+            }
+            if (state === 'step_done') {
+                await this.set('status.stepFinished', true);
+            } else if (RUNNING_STATES.has(state) || state === 'prepare' || DONE_STATES.has(state)) {
+                await this.set('status.stepFinished', false);
+            }
+            this.lastState = state;
+        }
+
+        await this.set('status.mode', st.deviceMode ?? st.cookMode);
+        await this.set('status.targetTemperature', st.targetTemp);
+        await this.set('status.speed', st.speed);
+        await this.set('status.direction', st.direction);
+        await this.set('status.remainingTime', st.remainingSeconds);
+        await this.set('status.remainingTimeText', formatDuration(st.remainingSeconds));
+        await this.set('status.elapsedTime', st.elapsedSeconds);
+        await this.set('status.totalTime', st.totalSeconds);
+        await this.set('status.countdown', st.isCountdown);
+        await this.set('status.preheat', st.isPreheat);
+        await this.set('status.scaleActive', st.scaleActive ?? (st.cookMode === 'scale' || st.deviceMode === 'scale'));
+        await this.set('status.turbo', st.turboActive ?? st.cookMode === 'turbo');
+
+        await this.set('recipe.id', st.recipeId);
+        await this.set('recipe.name', st.recipeName);
+        await this.set('recipe.image', st.recipeImage);
+        await this.set('recipe.step', st.stepIndex);
+        await this.applyRecipe(st);
+        if (st.recipeId !== undefined && !this.recipes!.cached(st.recipeId)) {
+            const id = st.recipeId;
+            this.recipes!.get(id).then(
+                () => {
+                    this.log.debug(`Recipe ${id} loaded`);
+                    if (this.lastStatus?.recipeId === id) {
+                        void this.applyRecipe(this.lastStatus);
+                    }
+                },
+                err => this.log.debug(`Recipe ${id} could not be loaded: ${(err as Error).message}`),
+            );
+        }
+    }
+
+    private async applyRecipe(st: LiveStatus): Promise<void> {
+        const recipe = st.recipeId !== undefined ? this.recipes!.cached(st.recipeId) : undefined;
+        const info = stepInfo(recipe, st.servingSizeId, st.stepIndex);
+        if (!recipe && st.recipeId !== undefined) {
+            // still loading: keep the values from the stream
+            await this.set('recipe.totalSteps', st.totalStepIndex);
+            return;
+        }
+        await this.set('recipe.servingSize', info.servingSize);
+        await this.set('recipe.totalSteps', info.totalSteps ?? st.totalStepIndex);
+        await this.set('recipe.stepText', info.text);
+        await this.set('recipe.stepName', info.name);
+    }
 }
+
 if (require.main !== module) {
-    // Export the constructor in compact mode
     module.exports = (options: Partial<utils.AdapterOptions> | undefined) => new MonsieurCuisine(options);
 } else {
-    // otherwise start the instance directly
     (() => new MonsieurCuisine())();
 }

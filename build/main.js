@@ -22,102 +22,307 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var utils = __toESM(require("@iobroker/adapter-core"));
+var import_node_fs = require("node:fs");
+var path = __toESM(require("node:path"));
+var import_auth = require("./lib/auth");
+var import_grpc = require("./lib/grpc");
+var import_live = require("./lib/live");
+var import_recipes = require("./lib/recipes");
+var import_session = require("./lib/session");
+var import_status = require("./lib/status");
+var import_states = require("./lib/states");
+var import_steps = require("./lib/steps");
+const LIVE_MODEL = "MC3.0";
+const PENDING_LOGIN_MAX_AGE_MS = 30 * 6e4;
+const SESSION_FILE = "session.json";
 class MonsieurCuisine extends utils.Adapter {
+  stored = { session: (0, import_session.newSessionData)() };
+  session;
+  live;
+  recipes;
+  lastStatus;
+  lastState = "";
+  foreignModels = /* @__PURE__ */ new Set();
+  loginBusy = false;
+  german = true;
   constructor(options = {}) {
-    super({
-      ...options,
-      name: "monsieur-cuisine"
-    });
+    super({ ...options, name: "monsieur-cuisine" });
     this.on("ready", this.onReady.bind(this));
-    this.on("stateChange", this.onStateChange.bind(this));
+    this.on("message", this.onMessage.bind(this));
     this.on("unload", this.onUnload.bind(this));
   }
-  /**
-   * Is called when databases are connected and adapter received configuration.
-   */
   async onReady() {
-    this.setState("info.connection", false, true);
-    this.log.debug("config option1: ${this.config.option1}");
-    this.log.debug("config option2: ${this.config.option2}");
-    await this.setObjectNotExistsAsync("testVariable", {
-      type: "state",
-      common: {
-        name: "testVariable",
-        type: "boolean",
-        role: "indicator",
-        read: true,
-        write: true
-      },
-      native: {}
-    });
-    this.subscribeStates("testVariable");
-    await this.setState("testVariable", true);
-    await this.setState("testVariable", { val: true, ack: true });
-    await this.setState("testVariable", { val: true, ack: true, expire: 30 });
-    const pwdResult = await this.checkPasswordAsync("admin", "iobroker");
-    this.log.info(`check user admin pw iobroker: ${JSON.stringify(pwdResult)}`);
-    const groupResult = await this.checkGroupAsync("admin", "admin");
-    this.log.info(`check group user admin group admin: ${JSON.stringify(groupResult)}`);
-  }
-  /**
-   * Is called when adapter shuts down - callback has to be called under any circumstances!
-   *
-   * @param callback - Callback function
-   */
-  onUnload(callback) {
+    var _a, _b;
+    await this.setState("info.connection", false, true);
+    await this.createStates();
     try {
-      callback();
-    } catch (error) {
-      this.log.error(`Error during unloading: ${error.message}`);
-      callback();
+      const sys = await this.getForeignObjectAsync("system.config");
+      this.german = ((_b = (_a = sys == null ? void 0 : sys.common) == null ? void 0 : _a.language) != null ? _b : "de") === "de";
+    } catch {
     }
-  }
-  // If you need to react to object changes, uncomment the following block and the corresponding line in the constructor.
-  // You also need to subscribe to the objects with `this.subscribeObjects`, similar to `this.subscribeStates`.
-  // /**
-  //  * Is called if a subscribed object changes
-  //  */
-  // private onObjectChange(id: string, obj: ioBroker.Object | null | undefined): void {
-  //     if (obj) {
-  //         // The object was changed
-  //         this.log.info(`object ${id} changed: ${JSON.stringify(obj)}`);
-  //     } else {
-  //         // The object was deleted
-  //         this.log.info(`object ${id} deleted`);
-  //     }
-  // }
-  /**
-   * Is called if a subscribed state changes
-   *
-   * @param id - State ID
-   * @param state - State object
-   */
-  onStateChange(id, state) {
-    if (state) {
-      this.log.info(`state ${id} changed: ${state.val} (ack = ${state.ack})`);
-      if (state.ack === false) {
-        this.log.info(`User command received for ${id}: ${state.val}`);
-      }
+    await this.loadStored();
+    const fetchFn = (url, init) => fetch(url, init);
+    this.session = new import_session.Session(fetchFn, this.stored.session, (data) => this.saveSession(data), this.log);
+    this.recipes = new import_recipes.RecipeClient(fetchFn, (force) => this.session.getJwt(force), this.config.language || "de-DE");
+    this.live = new import_live.LiveConnection({
+      open: import_grpc.openGrpcStream,
+      getJwt: (force) => this.session.getJwt(force),
+      userId: () => {
+        var _a2;
+        return (_a2 = this.session) == null ? void 0 : _a2.userId;
+      },
+      companionAppId: () => this.session.companionAppId,
+      onStatus: (st) => this.handleMessage(st),
+      onConnection: (c) => void this.setStateChangedAsync("info.connection", c, true),
+      onLoginRequired: (err) => void this.loginRequired(err),
+      log: this.log
+    });
+    if (this.session.hasCredentials()) {
+      await this.setStateChangedAsync("info.loginRequired", false, true);
+      this.live.start();
     } else {
-      this.log.info(`state ${id} deleted`);
+      await this.setStateChangedAsync("info.loginRequired", true, true);
+      this.log.info(
+        this.german ? "Noch nicht angemeldet. Bitte in den Adapter-Einstellungen bei Lidl anmelden." : "Not logged in yet. Please log in with Lidl in the adapter settings."
+      );
     }
   }
-  // If you need to accept messages in your adapter, uncomment the following block and the corresponding line in the constructor.
-  // /**
-  //  * Some message was sent to this instance over message box. Used by email, pushover, text2speech, ...
-  //  * Using this method requires "common.messagebox" property to be set to true in io-package.json
-  //  */
-  //
-  // private onMessage(obj: ioBroker.Message): void {
-  //     if (typeof obj === 'object' && obj.message) {
-  //         if (obj.command === 'send') {
-  //             // e.g. send email or pushover or whatever
-  //             this.log.info('send command');
-  //             // Send response in callback if required
-  //             if (obj.callback) this.sendTo(obj.from, obj.command, 'Message received', obj.callback);
-  //         }
-  //     }
-  // }
+  onUnload(callback) {
+    var _a;
+    try {
+      (_a = this.live) == null ? void 0 : _a.stop();
+      void this.setState("info.connection", false, true);
+    } finally {
+      callback();
+    }
+  }
+  // --- states --------------------------------------------------------------------
+  async createStates() {
+    for (const def of import_states.STATE_DEFS) {
+      if (def.id.startsWith("debug") && !this.config.debugFrames) {
+        continue;
+      }
+      await this.extendObjectAsync(def.id, {
+        type: def.type,
+        common: def.common,
+        native: {}
+      });
+    }
+    if (!this.config.debugFrames) {
+      await this.delObjectAsync("debug", { recursive: true }).catch(() => void 0);
+    }
+  }
+  async set(id, val) {
+    await this.setStateChangedAsync(id, val === void 0 ? null : val, true);
+  }
+  // --- token storage -------------------------------------------------------------
+  // Tokens change all the time, so they are not kept in `native` (a change would restart the
+  // adapter). They are stored encrypted (system secret) in the instance data directory: not in
+  // the states DB, not visible in the object browser, not picked up by history adapters.
+  sessionFile() {
+    return path.join(utils.getAbsoluteInstanceDataDir(this), SESSION_FILE);
+  }
+  async loadStored() {
+    var _a;
+    try {
+      const raw = await import_node_fs.promises.readFile(this.sessionFile(), "utf8");
+      const parsed = JSON.parse(this.decrypt(raw));
+      if ((_a = parsed == null ? void 0 : parsed.session) == null ? void 0 : _a.companionAppId) {
+        this.stored = parsed;
+      }
+    } catch (err) {
+      if (err.code !== "ENOENT") {
+        this.log.warn(`Stored session could not be read, a new login is needed: ${err.message}`);
+      }
+    }
+  }
+  async writeStored() {
+    const file = this.sessionFile();
+    await import_node_fs.promises.mkdir(path.dirname(file), { recursive: true });
+    const tmp = `${file}.tmp`;
+    await import_node_fs.promises.writeFile(tmp, this.encrypt(JSON.stringify(this.stored)), { encoding: "utf8", mode: 384 });
+    await import_node_fs.promises.rename(tmp, file);
+  }
+  async saveSession(data) {
+    this.stored = { ...this.stored, session: data };
+    await this.writeStored();
+  }
+  // --- login flow (admin) --------------------------------------------------------
+  async loginRequired(err) {
+    this.log.warn(
+      this.german ? `Neue Lidl-Anmeldung n\xF6tig (${err.message}). Bitte in den Adapter-Einstellungen neu anmelden.` : `New Lidl login required (${err.message}). Please log in again in the adapter settings.`
+    );
+    await this.setStateChangedAsync("info.loginRequired", true, true);
+    await this.setStateChangedAsync("info.connection", false, true);
+  }
+  async onMessage(obj) {
+    var _a;
+    if (!(obj == null ? void 0 : obj.command) || !obj.callback) {
+      return;
+    }
+    const reply = (res) => this.sendTo(obj.from, obj.command, res, obj.callback);
+    try {
+      if (obj.command === "getLoginUrl") {
+        const pkce = (0, import_auth.newPkce)();
+        this.stored = { ...this.stored, pendingLogin: { ...pkce, created: Date.now() } };
+        await this.writeStored();
+        const url = (0, import_auth.authorizeUrl)(pkce, this.config.country || "DE", this.config.language || "de-DE");
+        reply({ openUrl: url, window: "_blank", result: url });
+      } else if (obj.command === "login") {
+        const msg = obj.message;
+        const redirect = typeof msg === "string" ? msg : (_a = msg == null ? void 0 : msg.redirect) != null ? _a : "";
+        reply({ result: await this.finishLogin(redirect) });
+      } else {
+        reply({ error: `Unknown command ${obj.command}` });
+      }
+    } catch (err) {
+      const text = err instanceof Error ? err.message : String(err);
+      this.log.warn(`${obj.command}: ${text}`);
+      reply({ error: text });
+    }
+  }
+  async finishLogin(redirect) {
+    var _a, _b;
+    const pending = this.stored.pendingLogin;
+    if (!pending || Date.now() - pending.created > PENDING_LOGIN_MAX_AGE_MS) {
+      throw new Error(
+        this.german ? "Kein g\xFCltiger Anmeldelink offen. Bitte zuerst \u201ELidl-Anmeldelink erzeugen\u201C klicken." : 'No valid login link pending. Please click "Create Lidl login link" first.'
+      );
+    }
+    const { code, state } = (0, import_auth.parseRedirect)(redirect);
+    if (state && state !== pending.state) {
+      throw new import_auth.McAuthError(
+        this.german ? "Die Adresse geh\xF6rt zu einem \xE4lteren Anmeldelink. Bitte den neuesten Link verwenden." : "The address belongs to an older login link. Please use the latest link."
+      );
+    }
+    if (this.loginBusy) {
+      throw new Error(this.german ? "Anmeldung l\xE4uft bereits" : "Login already running");
+    }
+    this.loginBusy = true;
+    try {
+      (_a = this.live) == null ? void 0 : _a.stop();
+      await this.session.loginWithCode(code, pending.verifier);
+      this.stored = { ...this.stored, pendingLogin: void 0 };
+      await this.writeStored();
+    } finally {
+      this.loginBusy = false;
+    }
+    await this.setStateChangedAsync("info.loginRequired", false, true);
+    (_b = this.live) == null ? void 0 : _b.start();
+    return this.german ? "Angemeldet. Der Adapter verbindet sich jetzt." : "Logged in. The adapter is connecting now.";
+  }
+  // --- live messages -------------------------------------------------------------
+  handleMessage(msg) {
+    this.log.debug(
+      `Raw frame: model=${msg.deviceModel} status=${msg.iotConnectionStatus} extraInfo=${msg.extraInfo} hexCommand=${msg.hexCommand}`
+    );
+    if (this.config.debugFrames) {
+      void this.set(
+        "debug.lastFrame",
+        JSON.stringify({
+          ts: Date.now(),
+          model: msg.deviceModel,
+          iotConnectionStatus: msg.iotConnectionStatus,
+          eventTimestamp: msg.eventTimestamp,
+          hexCommand: msg.hexCommand,
+          extraInfo: msg.extraInfo
+        })
+      );
+    }
+    void this.applyMessage(msg).catch((err) => this.log.warn(`Could not update states: ${err.message}`));
+  }
+  async applyMessage(msg) {
+    var _a, _b, _c, _d;
+    const online = (0, import_grpc.isConnected)(msg);
+    await this.set("device.online", online);
+    if (msg.deviceModel) {
+      await this.set("device.model", msg.deviceModel);
+    }
+    if (msg.deviceCustomName) {
+      await this.set("device.name", msg.deviceCustomName);
+    }
+    await this.set("status.lastUpdate", Date.now());
+    const model = msg.deviceModel || "";
+    if (model && !model.includes(LIVE_MODEL)) {
+      if (!this.foreignModels.has(model)) {
+        this.foreignModels.add(model);
+        this.log.info(
+          `Model ${model} is not decoded (only ${LIVE_MODEL}). Enable debug log to record raw frames.`
+        );
+      }
+      return;
+    }
+    if (!msg.extraInfo && !msg.hexCommand) {
+      if (!online) {
+        await this.set("status.running", false);
+      }
+      return;
+    }
+    const st = (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0);
+    if (st.problems.length) {
+      this.log.debug(`Decoding notes: ${st.problems.join("; ")}`);
+    }
+    this.lastStatus = st;
+    const state = (_a = st.commandType) != null ? _a : "";
+    await this.set("status.state", state);
+    await this.set("status.running", online && import_status.RUNNING_STATES.has(state));
+    if (state && state !== this.lastState) {
+      if (import_status.DONE_STATES.has(state)) {
+        await this.set("status.finished", true);
+      } else if (import_status.RUNNING_STATES.has(state) || state === "prepare") {
+        await this.set("status.finished", false);
+      }
+      if (state === "step_done") {
+        await this.set("status.stepFinished", true);
+      } else if (import_status.RUNNING_STATES.has(state) || state === "prepare" || import_status.DONE_STATES.has(state)) {
+        await this.set("status.stepFinished", false);
+      }
+      this.lastState = state;
+    }
+    await this.set("status.mode", (_b = st.deviceMode) != null ? _b : st.cookMode);
+    await this.set("status.targetTemperature", st.targetTemp);
+    await this.set("status.speed", st.speed);
+    await this.set("status.direction", st.direction);
+    await this.set("status.remainingTime", st.remainingSeconds);
+    await this.set("status.remainingTimeText", (0, import_status.formatDuration)(st.remainingSeconds));
+    await this.set("status.elapsedTime", st.elapsedSeconds);
+    await this.set("status.totalTime", st.totalSeconds);
+    await this.set("status.countdown", st.isCountdown);
+    await this.set("status.preheat", st.isPreheat);
+    await this.set("status.scaleActive", (_c = st.scaleActive) != null ? _c : st.cookMode === "scale" || st.deviceMode === "scale");
+    await this.set("status.turbo", (_d = st.turboActive) != null ? _d : st.cookMode === "turbo");
+    await this.set("recipe.id", st.recipeId);
+    await this.set("recipe.name", st.recipeName);
+    await this.set("recipe.image", st.recipeImage);
+    await this.set("recipe.step", st.stepIndex);
+    await this.applyRecipe(st);
+    if (st.recipeId !== void 0 && !this.recipes.cached(st.recipeId)) {
+      const id = st.recipeId;
+      this.recipes.get(id).then(
+        () => {
+          var _a2;
+          this.log.debug(`Recipe ${id} loaded`);
+          if (((_a2 = this.lastStatus) == null ? void 0 : _a2.recipeId) === id) {
+            void this.applyRecipe(this.lastStatus);
+          }
+        },
+        (err) => this.log.debug(`Recipe ${id} could not be loaded: ${err.message}`)
+      );
+    }
+  }
+  async applyRecipe(st) {
+    var _a;
+    const recipe = st.recipeId !== void 0 ? this.recipes.cached(st.recipeId) : void 0;
+    const info = (0, import_steps.stepInfo)(recipe, st.servingSizeId, st.stepIndex);
+    if (!recipe && st.recipeId !== void 0) {
+      await this.set("recipe.totalSteps", st.totalStepIndex);
+      return;
+    }
+    await this.set("recipe.servingSize", info.servingSize);
+    await this.set("recipe.totalSteps", (_a = info.totalSteps) != null ? _a : st.totalStepIndex);
+    await this.set("recipe.stepText", info.text);
+    await this.set("recipe.stepName", info.name);
+  }
 }
 if (require.main !== module) {
   module.exports = (options) => new MonsieurCuisine(options);

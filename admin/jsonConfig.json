@@ -2,19 +2,93 @@
     "i18n": true,
     "type": "panel",
     "items": {
-        "option1": {
-            "type": "checkbox",
-            "label": "option1",
+        "_loginHeader": {
+            "type": "header",
+            "text": "Lidl login",
+            "size": 3,
+            "newLine": true
+        },
+        "_loginHelp": {
+            "type": "staticText",
+            "text": "loginHelp",
             "newLine": true,
             "xs": 12,
             "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
+            "md": 12,
+            "lg": 12,
+            "xl": 12
         },
-        "option2": {
+        "_getLoginUrl": {
+            "type": "sendTo",
+            "label": "1. Create Lidl login link",
+            "command": "getLoginUrl",
+            "jsonData": "{}",
+            "openUrl": true,
+            "window": "_blank",
+            "variant": "contained",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "redirectUrl": {
             "type": "text",
-            "label": "option2",
+            "label": "2. Paste redirect address",
+            "help": "redirectHelp",
+            "doNotSave": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_login": {
+            "type": "sendTo",
+            "label": "3. Log in",
+            "command": "login",
+            "jsonData": "{\"redirect\": \"${data.redirectUrl}\"}",
+            "variant": "contained",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_settingsHeader": {
+            "type": "header",
+            "text": "Settings",
+            "size": 3,
+            "newLine": true
+        },
+        "country": {
+            "type": "text",
+            "label": "Country code",
+            "help": "countryHelp",
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 2,
+            "xl": 2
+        },
+        "language": {
+            "type": "text",
+            "label": "Language",
+            "help": "languageHelp",
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 2,
+            "xl": 2
+        },
+        "debugFrames": {
+            "type": "checkbox",
+            "label": "Store raw frames",
+            "help": "debugFramesHelp",
             "newLine": true,
             "xs": 12,
             "sm": 12,

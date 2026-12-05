@@ -1,5 +1,16 @@
 {
-    "monsieur-cuisine adapter settings": "Ajustes del adaptador para monsieur-cuisine",
-    "option1": "opción1",
-    "option2": "opción2"
+    "1. Create Lidl login link": "1. Crear enlace de inicio de sesión de Lidl",
+    "2. Paste redirect address": "2. Pegue la dirección de redireccionamiento",
+    "3. Log in": "3. Iniciar sesión",
+    "Country code": "Código del país",
+    "Language": "Idioma",
+    "Lidl login": "Iniciar sesión en Lidl",
+    "Settings": "Ajustes",
+    "Store raw frames": "Almacenar marcos sin editar",
+    "countryHelp": "País de su cuenta Lidl, p.e. Delaware",
+    "debugFramesHelp": "Escribe el último mensaje sin formato en debug.lastFrame (para solucionar problemas)",
+    "languageHelp": "Idioma de la página de inicio de sesión y de los textos de las recetas, p. de-DE",
+    "loginHelp": "El inicio de sesión de Lidl utiliza un captcha, por lo que usted mismo inicia sesión en el navegador. 1) Haz clic en el primer botón: la página de inicio de sesión de Lidl se abre en una nueva pestaña. 2) Inicia sesión allí con tu cuenta Lidl. Luego, el navegador no puede abrir una dirección que comience con lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copie esta dirección (del mensaje de error o herramientas de desarrollador → Red) y péguela a continuación. 3) Haga clic en 'Iniciar sesión'. No es necesario guardar la configuración para esto.",
+    "monsieur-cuisine adapter settings": "Configuración del adaptador para monsieur-cuisine",
+    "redirectHelp": "La dirección que comienza con lidl-com.monsieur-cuisine.Companion://login/prod?code="
 }

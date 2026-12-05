@@ -73,11 +73,14 @@
             {
                 "admin": ">=7.0.23"
             }
-        ]
+        ],
+        "messagebox": true,
+        "supportCustoms": false
     },
     "native": {
-        "option1": true,
-        "option2": "42"
+        "country": "DE",
+        "language": "de-DE",
+        "debugFrames": false
     },
     "objects": [],
     "instanceObjects": [
@@ -85,7 +88,10 @@
             "_id": "info",
             "type": "channel",
             "common": {
-                "name": "Information"
+                "name": {
+                    "en": "Information",
+                    "de": "Information"
+                }
             },
             "native": {}
         },
@@ -94,7 +100,26 @@
             "type": "state",
             "common": {
                 "role": "indicator.connected",
-                "name": "Device or service connected",
+                "name": {
+                    "en": "Cloud live stream connected",
+                    "de": "Cloud-Livestream verbunden"
+                },
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.loginRequired",
+            "type": "state",
+            "common": {
+                "role": "indicator.maintenance",
+                "name": {
+                    "en": "New Lidl login required",
+                    "de": "Neue Lidl-Anmeldung nötig"
+                },
                 "type": "boolean",
                 "read": true,
                 "write": false,

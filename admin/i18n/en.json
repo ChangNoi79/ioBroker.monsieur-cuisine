@@ -1,5 +1,16 @@
 {
     "monsieur-cuisine adapter settings": "Adapter settings for monsieur-cuisine",
-    "option1": "option1",
-    "option2": "option2"
+    "Lidl login": "Lidl login",
+    "loginHelp": "The Lidl login uses a captcha, so you log in yourself in the browser. 1) Click the first button: the Lidl login page opens in a new tab. 2) Log in there with your Lidl account. Afterwards the browser cannot open an address starting with lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copy this address (from the error message, or developer tools → Network) and paste it below. 3) Click 'Log in'. You do not have to save the settings for this.",
+    "1. Create Lidl login link": "1. Create Lidl login link",
+    "2. Paste redirect address": "2. Paste redirect address",
+    "redirectHelp": "The address starting with lidl-com.monsieur-cuisine.Companion://login/prod?code=",
+    "3. Log in": "3. Log in",
+    "Settings": "Settings",
+    "Country code": "Country code",
+    "countryHelp": "Country of your Lidl account, e.g. DE",
+    "Language": "Language",
+    "languageHelp": "Language of the login page and the recipe texts, e.g. de-DE",
+    "Store raw frames": "Store raw frames",
+    "debugFramesHelp": "Writes the last raw message to debug.lastFrame (for troubleshooting)"
 }

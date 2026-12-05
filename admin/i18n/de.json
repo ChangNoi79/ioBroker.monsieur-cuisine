@@ -1,5 +1,16 @@
 {
+    "1. Create Lidl login link": "1. Lidl-Anmeldelink erzeugen",
+    "2. Paste redirect address": "2. Weiterleitungs-Adresse einfügen",
+    "3. Log in": "3. Anmelden",
+    "Country code": "Ländercode",
+    "Language": "Sprache",
+    "Lidl login": "Lidl-Anmeldung",
+    "Settings": "Einstellungen",
+    "Store raw frames": "Rohdaten speichern",
+    "countryHelp": "Land deines Lidl-Kontos, z. B. DE",
+    "debugFramesHelp": "Schreibt die letzte Rohmeldung nach debug.lastFrame (zur Fehlersuche)",
+    "languageHelp": "Sprache der Anmeldeseite und der Rezepttexte, z. B. de-DE",
+    "loginHelp": "Die Lidl-Anmeldung hat ein Captcha, deshalb meldest du dich selbst im Browser an. 1) Klicke auf den ersten Knopf: Die Lidl-Anmeldeseite öffnet sich in einem neuen Tab. 2) Melde dich dort mit deinem Lidl-Konto an. Danach kann der Browser eine Adresse nicht öffnen, die mit lidl-com.monsieur-cuisine.Companion://login/prod?code=… beginnt – kopiere diese Adresse (aus der Fehlermeldung oder über Entwicklertools → Netzwerk) und füge sie unten ein. 3) Klicke auf „Anmelden“. Speichern ist dafür nicht nötig.",
     "monsieur-cuisine adapter settings": "Adaptereinstellungen für monsieur-cuisine",
-    "option1": "Option1",
-    "option2": "Option2"
+    "redirectHelp": "Die Adresse, die mit lidl-com.monsieur-cuisine.Companion://login/prod?code= beginnt"
 }

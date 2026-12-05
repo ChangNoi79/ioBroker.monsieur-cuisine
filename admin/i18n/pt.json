@@ -1,5 +1,16 @@
 {
+    "1. Create Lidl login link": "1. Criar link de login do Lidl",
+    "2. Paste redirect address": "2. Cole o endereço de redirecionamento",
+    "3. Log in": "3. Faça login",
+    "Country code": "Código do país",
+    "Language": "Linguagem",
+    "Lidl login": "Login do Lidl",
+    "Settings": "Configurações",
+    "Store raw frames": "Armazene quadros brutos",
+    "countryHelp": "País da sua conta Lidl, por ex. DE",
+    "debugFramesHelp": "Grava a última mensagem bruta em debug.lastFrame (para solução de problemas)",
+    "languageHelp": "Idioma da página de login e dos textos da receita, por ex. de-DE",
+    "loginHelp": "O login do Lidl usa um captcha, então você mesmo faz login no navegador. 1) Clique no primeiro botão: a página de login do Lidl abre em uma nova aba. 2) Faça login lá com sua conta Lidl. Posteriormente, o navegador não poderá abrir um endereço começando com lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copie este endereço (da mensagem de erro ou das ferramentas do desenvolvedor → Rede) e cole-o abaixo. 3) Clique em ‘Entrar’. Você não precisa salvar as configurações para isso.",
     "monsieur-cuisine adapter settings": "Configurações do adaptador para monsieur-cuisine",
-    "option1": "opção1",
-    "option2": "opção2"
+    "redirectHelp": "O endereço começando com lidl-com.monsieur-cuisine.Companion://login/prod?code="
 }

@@ -23,6 +23,7 @@
     "node": ">= 20"
   },
   "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
     "@iobroker/adapter-core": "^3.4.3"
   },
   "devDependencies": {

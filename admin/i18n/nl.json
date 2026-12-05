@@ -1,5 +1,16 @@
 {
+    "1. Create Lidl login link": "1. Maak een Lidl-inloglink aan",
+    "2. Paste redirect address": "2. Plak het omleidingsadres",
+    "3. Log in": "3. Inloggen",
+    "Country code": "Landcode",
+    "Language": "Taal",
+    "Lidl login": "Lidl-inloggen",
+    "Settings": "Instellingen",
+    "Store raw frames": "Bewaar onbewerkte frames",
+    "countryHelp": "Land van uw Lidl-account, b.v. DE",
+    "debugFramesHelp": "Schrijft het laatste onbewerkte bericht naar debug.lastFrame (voor probleemoplossing)",
+    "languageHelp": "Taal van de inlogpagina en de receptteksten, b.v. de-DE",
+    "loginHelp": "De Lidl login maakt gebruik van een captcha, je logt dus zelf in in de browser. 1) Klik op de eerste knop: de Lidl-inlogpagina opent in een nieuw tabblad. 2) Log daar in met uw Lidl-account. Daarna kan de browser geen adres openen dat begint met lidl-com.monsieur-cuisine.Companion://login/prod?code=… – kopieer dit adres (uit de foutmelding, of ontwikkelaarstools → Netwerk) en plak het hieronder. 3) Klik op 'Inloggen'. Je hoeft de instellingen hiervoor niet op te slaan.",
     "monsieur-cuisine adapter settings": "Adapterinstellingen voor monsieur-cuisine",
-    "option1": "optie1",
-    "option2": "optie2"
+    "redirectHelp": "Het adres dat begint met lidl-com.monsieur-cuisine.Companion://login/prod?code="
 }

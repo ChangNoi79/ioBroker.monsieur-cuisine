@@ -1,5 +1,16 @@
 {
-    "monsieur-cuisine adapter settings": "monsieur-cuisine的适配器设置",
-    "option1": "选项1",
-    "option2": "选项2"
+    "1. Create Lidl login link": "1.创建Lidl登录链接",
+    "2. Paste redirect address": "2. 粘贴重定向地址",
+    "3. Log in": "3. 登录",
+    "Country code": "国家代码",
+    "Language": "语言",
+    "Lidl login": "利德尔登录",
+    "Settings": "设置",
+    "Store raw frames": "存储原始帧",
+    "countryHelp": "您的 Lidl 帐户所在的国家/地区，例如德",
+    "debugFramesHelp": "将最后一条原始消息写入 debug.lastFrame（用于故障排除）",
+    "languageHelp": "登录页面和菜谱文本的语言，例如去DE",
+    "loginHelp": "Lidl 登录使用验证码，因此您可以在浏览器中自行登录。 1) 单击第一个按钮：Lidl 登录页面将在新选项卡中打开。 2) 使用您的 Lidl 帐户登录。此后，浏览器无法打开以lidl-com.monsieur-cuisine.Companion://login/prod?code=… 开头的地址 – 复制此地址（从错误消息或开发人员工具 → 网络）并将其粘贴到下面。 3) 单击“登录”。您不必为此保存设置。",
+    "monsieur-cuisine adapter settings": "monsieur-cuisine 的适配器设置",
+    "redirectHelp": "以lidl-com.monsieur-cuisine.Companion://login/prod?code= 开头的地址"
 }
