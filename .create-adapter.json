@@ -14,7 +14,7 @@
     "dataSource": "push",
     "connectionIndicator": "yes",
     "language": "TypeScript",
-    "nodeVersion": "20",
+    "nodeVersion": "22",
     "adminUi": "json",
     "tools": ["ESLint", "Prettier"],
     "eslintConfig": "official",
