@@ -27,6 +27,7 @@ var path = __toESM(require("node:path"));
 var import_auth = require("./lib/auth");
 var import_grpc = require("./lib/grpc");
 var import_live = require("./lib/live");
+var import_diagnosis = require("./lib/diagnosis");
 var import_ownRecipe = require("./lib/ownRecipe");
 var import_recipes = require("./lib/recipes");
 var import_session = require("./lib/session");
@@ -46,6 +47,8 @@ class MonsieurCuisine extends utils.Adapter {
   foreignModels = /* @__PURE__ */ new Set();
   loginBusy = false;
   german = true;
+  diag;
+  diagTimer;
   constructor(options = {}) {
     super({ ...options, name: "monsieur-cuisine" });
     this.on("ready", this.onReady.bind(this));
@@ -61,6 +64,11 @@ class MonsieurCuisine extends utils.Adapter {
       this.german = ((_b = (_a = sys == null ? void 0 : sys.common) == null ? void 0 : _a.language) != null ? _b : "de") === "de";
     } catch {
     }
+    await this.setForeignObjectNotExistsAsync(this.namespace, {
+      type: "meta",
+      common: { name: "Monsieur Cuisine files", type: "meta.user" },
+      native: {}
+    });
     await this.loadStored();
     const fetchFn = (url, init) => fetch(url, init);
     this.session = new import_session.Session(fetchFn, this.stored.session, (data) => this.saveSession(data), this.log);
@@ -195,6 +203,8 @@ class MonsieurCuisine extends utils.Adapter {
         reply({
           result: msg.own ? await this.recipes.getOwnRecipe(Number(msg.id)) : await this.recipes.get(Number(msg.id))
         });
+      } else if (obj.command.startsWith("diag")) {
+        reply(await this.diagnosisCommand(obj.command));
       } else if (obj.command === "listRecipes") {
         reply({ result: await this.recipes.listOwnRecipes() });
       } else {
@@ -205,6 +215,54 @@ class MonsieurCuisine extends utils.Adapter {
       this.log.warn(`${obj.command}: ${text}`);
       reply({ error: text });
     }
+  }
+  /**
+   * Guided diagnosis for other models: diagStart, diagNext, diagSkip, diagStop, diagDownload.
+   *
+   * @param command message command
+   */
+  async diagnosisCommand(command) {
+    var _a, _b;
+    const de = this.german;
+    if (command === "diagStart") {
+      (_a = this.diag) == null ? void 0 : _a.stop();
+      this.diag = new import_diagnosis.DiagnosisRecorder((_b = this.version) != null ? _b : "", de);
+      if (this.diagTimer) {
+        this.clearTimeout(this.diagTimer);
+      }
+      this.diagTimer = this.setTimeout(() => {
+        var _a2;
+        this.diagTimer = void 0;
+        if ((_a2 = this.diag) == null ? void 0 : _a2.active) {
+          this.diag.stop();
+          this.log.info("Diagnosis stopped after 30 minutes, it can be downloaded now");
+        }
+      }, import_diagnosis.DIAG_MAX_MS);
+      const first = this.diag.start();
+      this.log.info("Diagnosis started");
+      return { result: first };
+    }
+    if (!this.diag) {
+      return { error: de ? "Bitte zuerst \u201EDiagnose starten\u201C klicken." : 'Please click "Start diagnosis" first.' };
+    }
+    if (command === "diagNext" || command === "diagSkip") {
+      return { result: this.diag.next(command === "diagSkip") };
+    }
+    if (command === "diagStop") {
+      this.diag.stop();
+      return {
+        result: de ? `Diagnose beendet (${this.diag.frameCount} Meldungen). Jetzt \u201EDiagnose herunterladen\u201C klicken.` : `Diagnosis stopped (${this.diag.frameCount} messages). Now click "Download diagnosis".`
+      };
+    }
+    if (command === "diagDownload") {
+      const res = this.diag.result();
+      const name = (0, import_diagnosis.diagnosisFileName)(res);
+      await this.writeFileAsync(this.namespace, `diagnose/${name}`, JSON.stringify(res, null, 1));
+      this.log.info(`Diagnosis saved: ${name} (${res.frames.length} messages)`);
+      const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}`;
+      return { openUrl: url, window: "_blank", result: url };
+    }
+    return { error: `Unknown command ${command}` };
   }
   /**
    * Recipe from a message: `{recipe: {...}}`, `{recipe: "json"}` or the recipe itself.
@@ -269,6 +327,7 @@ class MonsieurCuisine extends utils.Adapter {
   }
   // --- live messages -------------------------------------------------------------
   handleMessage(msg) {
+    var _a;
     this.log.debug(
       `Raw frame: model=${msg.deviceModel} status=${msg.iotConnectionStatus} extraInfo=${msg.extraInfo} hexCommand=${msg.hexCommand}`
     );
@@ -284,6 +343,9 @@ class MonsieurCuisine extends utils.Adapter {
           extraInfo: msg.extraInfo
         })
       );
+    }
+    if ((_a = this.diag) == null ? void 0 : _a.active) {
+      this.diag.record(msg, (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0));
     }
     void this.applyMessage(msg).catch((err) => this.log.warn(`Could not update states: ${err.message}`));
   }

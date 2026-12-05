@@ -13,5 +13,12 @@
     "languageHelp": "Language of the login page and the recipe texts, e.g. de-DE",
     "Store raw frames": "Store raw frames",
     "debugFramesHelp": "Writes the last raw message to debug.lastFrame (for troubleshooting)",
-    "Open bookmark helper (once)": "Open bookmark helper (once)"
+    "Open bookmark helper (once)": "Open bookmark helper (once)",
+    "Diagnosis for other models": "Diagnosis for other models",
+    "diagHelp": "Do you own a model other than the Monsieur Cuisine smart? Help to support it: click \"Start diagnosis\", do the step shown on your appliance and click \"Step done – next\". If your appliance cannot do a step, click \"Skip step\". Water only, about 10 minutes. At the end click \"Download diagnosis\": the file only contains cooking values, no ids, names or credentials.",
+    "Start diagnosis": "Start diagnosis",
+    "Step done – next": "Step done – next",
+    "Skip step": "Skip step",
+    "Stop": "Stop",
+    "Download diagnosis": "Download diagnosis"
 }

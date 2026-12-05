@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monsieur Cuisine – Diagnose</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .box { border: 1px solid #ccd; border-radius: 8px; padding: 16px; margin: 16px 0; background: #f8f9fc; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+  dt { color: #555; }
+  button, a.btn { display: inline-block; font: inherit; padding: 10px 18px; margin: 6px 8px 6px 0; border-radius: 6px;
+    border: 0; background: #0050aa; color: #fff; text-decoration: none; cursor: pointer; }
+  a.btn.secondary { background: #444; }
+  .hint { color: #555; font-size: 14px; }
+  .error { color: #a00; }
+</style>
+</head>
+<body>
+<h1 id="title">Diagnose für andere Modelle</h1>
+<p class="hint" id="intro"></p>
+<div class="box" id="summary">…</div>
+<p>
+  <button id="save" disabled></button>
+  <a class="btn secondary" id="report" target="_blank" rel="noopener"></a>
+</p>
+<p class="hint" id="privacy"></p>
+<script>
+(function () {
+  var de = (navigator.language || '').toLowerCase().indexOf('de') === 0;
+  var t = function (g, e) { return de ? g : e; };
+  document.documentElement.lang = de ? 'de' : 'en';
+  document.getElementById('title').textContent = t('Diagnose für andere Modelle', 'Diagnosis for other models');
+  document.getElementById('intro').textContent = t(
+    'Danke fürs Mitmachen! 1. Datei speichern. 2. „Auf GitHub melden“ klicken und die Datei in das Textfeld ziehen.',
+    'Thanks for helping! 1. Save the file. 2. Click "Report on GitHub" and drag the file into the text field.');
+  document.getElementById('save').textContent = t('Datei speichern', 'Save file');
+  document.getElementById('report').textContent = t('Auf GitHub melden', 'Report on GitHub');
+  document.getElementById('privacy').textContent = t(
+    'Die Datei enthält nur die Kochwerte, die dein Gerät an die Cloud meldet. Nutzer-ID, Geräte-ID, Seriennummer, Gerätename und Tokens wurden entfernt. Der Adapter verschickt nichts von selbst.',
+    'The file only contains the cooking values your appliance reports to the cloud. User id, device id, serial number, device name and tokens were removed. The adapter sends nothing on its own.');
+
+  var name = new URLSearchParams(location.search).get('f') || '';
+  var summary = document.getElementById('summary');
+  if (!/^mc-diagnose-[A-Za-z0-9._-]+\.json$/.test(name)) {
+    summary.innerHTML = '<span class="error"></span>';
+    summary.firstChild.textContent = t('Keine Diagnose-Datei angegeben.', 'No diagnosis file given.');
+    return;
+  }
+  fetch('/files/monsieur-cuisine.0/diagnose/' + encodeURIComponent(name), { credentials: 'same-origin' })
+    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.text(); })
+    .then(function (text) {
+      var d = JSON.parse(text);
+      var skipped = d.steps.filter(function (s) { return s.skipped; }).map(function (s) { return s.nr; });
+      var rows = [
+        [t('Modell', 'Model'), d.models.join(', ') || t('unbekannt (keine Meldung empfangen)', 'unknown (no message received)')],
+        [t('Adapter-Version', 'Adapter version'), d.adapterVersion],
+        [t('Schritte', 'Steps'), d.steps.length + (skipped.length ? t(' (übersprungen: ', ' (skipped: ') + skipped.join(', ') + ')' : '')],
+        [t('Meldungen', 'Messages'), String(d.frames.length) + (d.truncated ? t(' (gekürzt)', ' (truncated)') : '')],
+        [t('Vollständig', 'Complete'), d.finished ? t('ja', 'yes') : t('nein, vorzeitig beendet', 'no, stopped early')]
+      ];
+      var dl = document.createElement('dl');
+      rows.forEach(function (r) {
+        var dt = document.createElement('dt'); dt.textContent = r[0];
+        var dd = document.createElement('dd'); dd.textContent = r[1];
+        dl.append(dt, dd);
+      });
+      summary.textContent = '';
+      summary.append(dl);
+
+      var save = document.getElementById('save');
+      save.disabled = false;
+      save.onclick = function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        a.download = name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+      };
+
+      var body = [
+        t('Modell: ', 'Model: ') + (d.models.join(', ') || '?'),
+        t('Adapter-Version: ', 'Adapter version: ') + d.adapterVersion,
+        t('Schritte: ', 'Steps: ') + d.steps.length + (skipped.length ? t(', übersprungen: ', ', skipped: ') + skipped.join(', ') : ''),
+        t('Meldungen: ', 'Messages: ') + d.frames.length,
+        '',
+        t('Bitte hier die Datei ', 'Please drop the file ') + name + t(' hineinziehen.', ' here.'),
+        '',
+        t('Was ist mir aufgefallen (optional):', 'What I noticed (optional):'),
+        ''
+      ].join('\n');
+      document.getElementById('report').href =
+        'https://github.com/ChangNoi79/ioBroker.monsieur-cuisine/issues/new?title=' +
+        encodeURIComponent(t('Diagnose: ', 'Diagnosis: ') + (d.models.join(', ') || '?')) +
+        '&labels=diagnosis&body=' + encodeURIComponent(body);
+    })
+    .catch(function (err) {
+      summary.innerHTML = '<span class="error"></span>';
+      summary.firstChild.textContent = t('Datei konnte nicht geladen werden: ', 'Could not load the file: ') + err.message;
+    });
+})();
+</script>
+</body>
+</html>

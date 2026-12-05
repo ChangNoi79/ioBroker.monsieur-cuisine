@@ -109,6 +109,91 @@
             "md": 6,
             "lg": 4,
             "xl": 4
+        },
+        "_diagHeader": {
+            "type": "header",
+            "text": "Diagnosis for other models",
+            "size": 3,
+            "newLine": true
+        },
+        "_diagHelp": {
+            "type": "staticText",
+            "text": "diagHelp",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_diagStart": {
+            "type": "sendTo",
+            "label": "Start diagnosis",
+            "command": "diagStart",
+            "jsonData": "{}",
+            "variant": "contained",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3,
+            "newLine": true
+        },
+        "_diagNext": {
+            "type": "sendTo",
+            "label": "Step done – next",
+            "command": "diagNext",
+            "jsonData": "{}",
+            "variant": "contained",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_diagSkip": {
+            "type": "sendTo",
+            "label": "Skip step",
+            "command": "diagSkip",
+            "jsonData": "{}",
+            "variant": "outlined",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_diagStop": {
+            "type": "sendTo",
+            "label": "Stop",
+            "command": "diagStop",
+            "jsonData": "{}",
+            "variant": "outlined",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_diagDownload": {
+            "type": "sendTo",
+            "label": "Download diagnosis",
+            "command": "diagDownload",
+            "jsonData": "{}",
+            "variant": "contained",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3,
+            "newLine": true,
+            "openUrl": true,
+            "window": "_blank"
         }
     }
 }

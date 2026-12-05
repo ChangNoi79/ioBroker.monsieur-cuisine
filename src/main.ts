@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import { McAuthError, type PkcePair, authorizeUrl, newPkce, parseRedirect } from './lib/auth';
 import { type DeviceStatus, isConnected, openGrpcStream } from './lib/grpc';
 import { LiveConnection } from './lib/live';
+import { DIAG_MAX_MS, DiagnosisRecorder, diagnosisFileName } from './lib/diagnosis';
 import { buildRecipePayload, previewRecipe } from './lib/ownRecipe';
 import { RecipeClient } from './lib/recipes';
 import { Session, type SessionData, newSessionData } from './lib/session';
@@ -38,6 +39,8 @@ class MonsieurCuisine extends utils.Adapter {
     private foreignModels = new Set<string>();
     private loginBusy = false;
     private german = true;
+    private diag?: DiagnosisRecorder;
+    private diagTimer?: ioBroker.Timeout;
 
     public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'monsieur-cuisine' });
@@ -56,6 +59,12 @@ class MonsieurCuisine extends utils.Adapter {
             // keep default
         }
 
+        // file storage for diagnosis files (served by admin under /files/<namespace>/…)
+        await this.setForeignObjectNotExistsAsync(this.namespace, {
+            type: 'meta',
+            common: { name: 'Monsieur Cuisine files', type: 'meta.user' },
+            native: {},
+        });
         await this.loadStored();
         const fetchFn = (url: string, init?: RequestInit): Promise<Response> => fetch(url, init);
         this.session = new Session(fetchFn, this.stored.session, data => this.saveSession(data), this.log);
@@ -204,6 +213,8 @@ class MonsieurCuisine extends utils.Adapter {
                         ? await this.recipes!.getOwnRecipe(Number(msg.id))
                         : await this.recipes!.get(Number(msg.id)),
                 });
+            } else if (obj.command.startsWith('diag')) {
+                reply(await this.diagnosisCommand(obj.command));
             } else if (obj.command === 'listRecipes') {
                 reply({ result: await this.recipes!.listOwnRecipes() });
             } else {
@@ -214,6 +225,55 @@ class MonsieurCuisine extends utils.Adapter {
             this.log.warn(`${obj.command}: ${text}`);
             reply({ error: text });
         }
+    }
+
+    /**
+     * Guided diagnosis for other models: diagStart, diagNext, diagSkip, diagStop, diagDownload.
+     *
+     * @param command message command
+     */
+    private async diagnosisCommand(command: string): Promise<Record<string, unknown>> {
+        const de = this.german;
+        if (command === 'diagStart') {
+            this.diag?.stop();
+            this.diag = new DiagnosisRecorder(this.version ?? '', de);
+            if (this.diagTimer) {
+                this.clearTimeout(this.diagTimer);
+            }
+            this.diagTimer = this.setTimeout(() => {
+                this.diagTimer = undefined;
+                if (this.diag?.active) {
+                    this.diag.stop();
+                    this.log.info('Diagnosis stopped after 30 minutes, it can be downloaded now');
+                }
+            }, DIAG_MAX_MS);
+            const first = this.diag.start();
+            this.log.info('Diagnosis started');
+            return { result: first };
+        }
+        if (!this.diag) {
+            return { error: de ? 'Bitte zuerst „Diagnose starten“ klicken.' : 'Please click "Start diagnosis" first.' };
+        }
+        if (command === 'diagNext' || command === 'diagSkip') {
+            return { result: this.diag.next(command === 'diagSkip') };
+        }
+        if (command === 'diagStop') {
+            this.diag.stop();
+            return {
+                result: de
+                    ? `Diagnose beendet (${this.diag.frameCount} Meldungen). Jetzt „Diagnose herunterladen“ klicken.`
+                    : `Diagnosis stopped (${this.diag.frameCount} messages). Now click "Download diagnosis".`,
+            };
+        }
+        if (command === 'diagDownload') {
+            const res = this.diag.result()!;
+            const name = diagnosisFileName(res);
+            await this.writeFileAsync(this.namespace, `diagnose/${name}`, JSON.stringify(res, null, 1));
+            this.log.info(`Diagnosis saved: ${name} (${res.frames.length} messages)`);
+            const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}`;
+            return { openUrl: url, window: '_blank', result: url };
+        }
+        return { error: `Unknown command ${command}` };
     }
 
     /**
@@ -314,6 +374,10 @@ class MonsieurCuisine extends utils.Adapter {
                     extraInfo: msg.extraInfo,
                 }),
             );
+        }
+        if (this.diag?.active) {
+            // every model, also the ones not decoded yet: that is what the diagnosis is for
+            this.diag.record(msg, decodeStatus(msg.hexCommand || undefined, msg.extraInfo || undefined));
         }
         void this.applyMessage(msg).catch(err => this.log.warn(`Could not update states: ${(err as Error).message}`));
     }

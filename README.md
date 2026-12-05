@@ -105,6 +105,14 @@ category and save it as **private**. Later updates through the adapter keep pict
 category and status. Write format adopted from
 [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine).
 
+### Help to support your model
+Only the Monsieur Cuisine smart (MC3.0) is decoded so far. Owners of other models can help
+without any technical knowledge: in the adapter settings click **Start diagnosis**, do the
+step shown on the appliance (water only, about 10 minutes) and click **Step done – next**
+after each step. At the end **Download diagnosis** opens a page to save the file and to
+report it on GitHub. The file contains only cooking values: user id, device id, serial
+number, device name and tokens are removed. The adapter never sends anything on its own.
+
 ## Changelog
 <!--
     Placeholder for the next version (at the beginning of the line):
