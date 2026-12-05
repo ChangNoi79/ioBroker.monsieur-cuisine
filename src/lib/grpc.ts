@@ -249,7 +249,22 @@ export function openGrpcStream(
         encodeInOutRequest(userId, companionAppId),
         md,
     );
-    call.on('metadata', () => handlers.onOpen?.());
+    let opened = false;
+    const open = (): void => {
+        if (!opened && !finished) {
+            opened = true;
+            handlers.onOpen?.();
+        }
+    };
+    call.on('metadata', open);
+    // The server sends headers only with the first message, which never comes while the
+    // appliance is switched off. Channel ready + no error status within a few seconds
+    // (token errors arrive at once) counts as connected.
+    client.waitForReady(Date.now() + 30_000, err => {
+        if (!err) {
+            setTimeout(open, 3000).unref();
+        }
+    });
     call.on('data', (raw: Buffer) => {
         let st: DeviceStatus;
         try {

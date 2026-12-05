@@ -5,12 +5,13 @@
     "Country code": "Landcode",
     "Language": "Taal",
     "Lidl login": "Lidl-inloggen",
+    "Open bookmark helper (once)": "Bladwijzerhelper openen (eenmalig)",
     "Settings": "Instellingen",
     "Store raw frames": "Bewaar onbewerkte frames",
     "countryHelp": "Land van uw Lidl-account, b.v. DE",
     "debugFramesHelp": "Schrijft het laatste onbewerkte bericht naar debug.lastFrame (voor probleemoplossing)",
     "languageHelp": "Taal van de inlogpagina en de receptteksten, b.v. de-DE",
-    "loginHelp": "De Lidl login maakt gebruik van een captcha, je logt dus zelf in in de browser. 1) Klik op de eerste knop: de Lidl-inlogpagina opent in een nieuw tabblad. 2) Log daar in met uw Lidl-account. Daarna kan de browser geen adres openen dat begint met lidl-com.monsieur-cuisine.Companion://login/prod?code=… – kopieer dit adres (uit de foutmelding, of ontwikkelaarstools → Netwerk) en plak het hieronder. 3) Klik op 'Inloggen'. Je hoeft de instellingen hiervoor niet op te slaan.",
+    "loginHelp": "De Lidl-login maakt gebruik van een captcha en een sms-code, je logt dus zelf in in de browser. Eenmalig: open de bladwijzerhelper en sleep de knop 'MC-Code holen' naar uw bladwijzerbalk. Vervolgens: 1) klik op ‘Lidl inloglink aanmaken’ en log in op de Lidl-pagina (het is normaal dat je daarna weer op de inlogpagina terechtkomt). 2) Klik op de bladwijzer 'MC-Code holen' op de Lidl-pagina – deze kopieert het omleidingsadres – en plak deze hieronder. 3) Klik op 'Inloggen'. Het opslaan van de instellingen is niet nodig. Zonder de bladwijzer is het adres ook te vinden in de browserontwikkelaarstools (Netwerk, 'Logboek behouden', 'callback' aanvragen met status 302, header 'locatie').",
     "monsieur-cuisine adapter settings": "Adapterinstellingen voor monsieur-cuisine",
-    "redirectHelp": "Het adres dat begint met lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "Het adres dat begint met lidl-com.monsieur-cuisine.Companion://login/prod?code= (de bladwijzer kopieert het voor u)"
 }

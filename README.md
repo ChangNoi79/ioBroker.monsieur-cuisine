@@ -34,19 +34,35 @@ that logic. Thank you!
 
 ### Login
 
-The Lidl login uses a captcha, so it cannot (and must not) be automated. You log
-in once yourself in your browser:
+The Lidl login uses a captcha and an SMS code, so it cannot (and must not) be
+automated. You log in once yourself in your browser. After the login Lidl
+redirects to an address only the phone app can open
+(`lidl-com.monsieur-cuisine.Companion://login/prod?code=…`); browsers drop this
+redirect silently. A small **bookmark helper** reads it for you.
 
-1. Open the adapter settings and click **Create Lidl login link**.
-2. Log in with your Lidl account in the browser that opens (password and captcha).
-3. After the login the browser tries to open an address starting with
-   `lidl-com.monsieur-cuisine.Companion://login/prod?code=…`. Your browser cannot
-   open it. Copy this address (from the error message, or from the developer tools
-   → Network tab) and paste it into the field **Redirect address**.
-4. Click **Log in**.
+Once:
+
+1. Open the adapter settings and click **Open bookmark helper (once)**.
+2. Drag the button **MC-Code holen** into your browser's bookmarks bar.
+
+Login:
+
+1. Click **1. Create Lidl login link**. The Lidl login page opens.
+2. Log in with your Lidl account (password, SMS code). Ending up on the login
+   page again afterwards is normal.
+3. On the Lidl page click the bookmark **MC-Code holen**. It shows the redirect
+   address and copies it to the clipboard.
+4. Paste it into **2. Paste redirect address** and click **3. Log in**.
+   The address is valid for a few minutes only.
+
+The helper only runs in your browser on the Lidl page; it repeats the login
+request and reads the answer Lidl would have sent to the app. It sends nothing
+anywhere else. Without the bookmark you can find the address in the browser's
+developer tools (Network tab, "Preserve log", request `callback` with status
+302, response header `location`).
 
 After that the adapter keeps the session alive on its own. If this ever fails,
-`info.loginRequired` becomes `true` and you repeat the steps above.
+`info.loginRequired` becomes `true` and you repeat the login steps.
 
 ### States
 

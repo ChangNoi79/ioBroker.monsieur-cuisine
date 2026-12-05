@@ -60,10 +60,10 @@
   ],
   "scripts": {
     "prebuild": "rimraf build",
-    "build": "build-adapter ts",
+    "build": "build-adapter ts && node scripts/build-login-helper.js",
     "watch": "build-adapter ts --watch",
     "prebuild:ts": "rimraf build",
-    "build:ts": "build-adapter ts",
+    "build:ts": "build-adapter ts && node scripts/build-login-helper.js",
     "watch:ts": "build-adapter ts --watch",
     "test:ts": "mocha --config test/mocharc.custom.json src/**/*.test.ts",
     "test:package": "mocha test/package --exit",

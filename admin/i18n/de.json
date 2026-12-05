@@ -5,12 +5,13 @@
     "Country code": "Ländercode",
     "Language": "Sprache",
     "Lidl login": "Lidl-Anmeldung",
+    "Open bookmark helper (once)": "Lesezeichen-Helfer öffnen (einmalig)",
     "Settings": "Einstellungen",
     "Store raw frames": "Rohdaten speichern",
     "countryHelp": "Land deines Lidl-Kontos, z. B. DE",
     "debugFramesHelp": "Schreibt die letzte Rohmeldung nach debug.lastFrame (zur Fehlersuche)",
     "languageHelp": "Sprache der Anmeldeseite und der Rezepttexte, z. B. de-DE",
-    "loginHelp": "Die Lidl-Anmeldung hat ein Captcha, deshalb meldest du dich selbst im Browser an. 1) Klicke auf den ersten Knopf: Die Lidl-Anmeldeseite öffnet sich in einem neuen Tab. 2) Melde dich dort mit deinem Lidl-Konto an. Danach kann der Browser eine Adresse nicht öffnen, die mit lidl-com.monsieur-cuisine.Companion://login/prod?code=… beginnt – kopiere diese Adresse (aus der Fehlermeldung oder über Entwicklertools → Netzwerk) und füge sie unten ein. 3) Klicke auf „Anmelden“. Speichern ist dafür nicht nötig.",
+    "loginHelp": "Die Lidl-Anmeldung hat ein Captcha und einen SMS-Code, deshalb meldest du dich selbst im Browser an. Einmalig: Lesezeichen-Helfer öffnen und den Knopf „MC-Code holen“ in die Lesezeichenleiste ziehen. Dann: 1) „Lidl-Anmeldelink erzeugen“ klicken und auf der Lidl-Seite anmelden (landest du danach wieder auf der Anmeldeseite, ist das normal). 2) Auf der Lidl-Seite das Lesezeichen „MC-Code holen“ anklicken – es kopiert die Weiterleitungs-Adresse – und unten einfügen. 3) „Anmelden“ klicken. Speichern ist dafür nicht nötig. Ohne Lesezeichen findet man die Adresse auch in den Entwicklertools des Browsers (Netzwerk, „Log beibehalten“, Anfrage „callback“ mit Status 302, Kopfzeile „location“).",
     "monsieur-cuisine adapter settings": "Adaptereinstellungen für monsieur-cuisine",
-    "redirectHelp": "Die Adresse, die mit lidl-com.monsieur-cuisine.Companion://login/prod?code= beginnt"
+    "redirectHelp": "Die Adresse, die mit lidl-com.monsieur-cuisine.Companion://login/prod?code= beginnt (das Lesezeichen kopiert sie für dich)"
 }

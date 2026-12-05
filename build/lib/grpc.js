@@ -193,9 +193,19 @@ function openGrpcStream(jwt, userId, companionAppId, handlers, host = GRPC_HOST)
     encodeInOutRequest(userId, companionAppId),
     md
   );
-  call.on("metadata", () => {
+  let opened = false;
+  const open = () => {
     var _a;
-    return (_a = handlers.onOpen) == null ? void 0 : _a.call(handlers);
+    if (!opened && !finished) {
+      opened = true;
+      (_a = handlers.onOpen) == null ? void 0 : _a.call(handlers);
+    }
+  };
+  call.on("metadata", open);
+  client.waitForReady(Date.now() + 3e4, (err) => {
+    if (!err) {
+      setTimeout(open, 3e3).unref();
+    }
   });
   call.on("data", (raw) => {
     let st;

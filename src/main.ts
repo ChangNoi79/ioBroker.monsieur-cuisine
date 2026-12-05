@@ -172,7 +172,8 @@ class MonsieurCuisine extends utils.Adapter {
                 const pkce = newPkce();
                 this.stored = { ...this.stored, pendingLogin: { ...pkce, created: Date.now() } };
                 await this.writeStored();
-                const url = authorizeUrl(pkce, this.config.country || 'DE', this.config.language || 'de-DE');
+                // prompt=login: always show the login page, its address carries what the bookmarklet needs
+                const url = authorizeUrl(pkce, this.config.country || 'DE', this.config.language || 'de-DE', true);
                 reply({ openUrl: url, window: '_blank', result: url });
             } else if (obj.command === 'login') {
                 const msg = obj.message as { redirect?: string } | string | undefined;

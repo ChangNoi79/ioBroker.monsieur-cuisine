@@ -5,12 +5,13 @@
     "Country code": "Codice paese",
     "Language": "Lingua",
     "Lidl login": "Login Lidl",
+    "Open bookmark helper (once)": "Apri l'Assistente segnalibri (una volta)",
     "Settings": "Impostazioni",
     "Store raw frames": "Conservare i fotogrammi grezzi",
     "countryHelp": "Paese del tuo account Lidl, ad es. DE",
     "debugFramesHelp": "Scrive l'ultimo messaggio non elaborato in debug.lastFrame (per la risoluzione dei problemi)",
     "languageHelp": "Lingua della pagina di login e dei testi delle ricette, ad es. de-DE",
-    "loginHelp": "Il login Lidl utilizza un captcha, quindi accedi tu stesso nel browser. 1) Clicca il primo pulsante: la pagina di login di Lidl si apre in una nuova scheda. 2) Accedi lì con il tuo account Lidl. Successivamente il browser non può aprire un indirizzo che inizia con lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copia questo indirizzo (dal messaggio di errore o da strumenti di sviluppo → Rete) e incollalo di seguito. 3) Fare clic su \"Accedi\". Non è necessario salvare le impostazioni per questo.",
+    "loginHelp": "Il login Lidl utilizza un captcha e un codice SMS, quindi accedi tu stesso nel browser. Una volta: apri l'assistente dei segnalibri e trascina il pulsante \"MC-Code foro\" nella barra dei segnalibri. Quindi: 1) fai clic su \"Crea collegamento di accesso Lidl\" e accedi alla pagina Lidl (in seguito ritrovarsi di nuovo sulla pagina di accesso è normale). 2) Fai clic sul segnalibro 'MC-Code Holen' nella pagina di Lidl – copia l'indirizzo di reindirizzamento – e incollalo qui sotto. 3) Fare clic su \"Accedi\". Non è necessario salvare le impostazioni. Senza il segnalibro, l'indirizzo può essere trovato anche negli strumenti di sviluppo del browser (Rete, 'Conserva registro', richiesta 'richiamata' con stato 302, intestazione 'posizione').",
     "monsieur-cuisine adapter settings": "Impostazioni dell'adattatore per monsieur-cuisine",
-    "redirectHelp": "L'indirizzo che inizia con lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "L'indirizzo che inizia con lidl-com.monsieur-cuisine.Companion://login/prod?code= (il segnalibro lo copia per te)"
 }

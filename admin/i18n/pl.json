@@ -5,12 +5,13 @@
     "Country code": "Kod kraju",
     "Language": "Język",
     "Lidl login": "Logowanie do Lidla",
+    "Open bookmark helper (once)": "Otwórz pomocnika zakładek (raz)",
     "Settings": "Ustawienia",
     "Store raw frames": "Przechowuj surowe ramki",
     "countryHelp": "Kraj Twojego konta Lidl, np.: DE",
     "debugFramesHelp": "Zapisuje ostatnią nieprzetworzoną wiadomość do debug.lastFrame (w celu rozwiązywania problemów)",
     "languageHelp": "Język strony logowania i tekstów przepisów, np.: de-DE",
-    "loginHelp": "Logowanie do Lidla wykorzystuje captcha, więc logujesz się samodzielnie w przeglądarce. 1) Kliknij pierwszy przycisk: strona logowania Lidl otwiera się w nowej karcie. 2) Zaloguj się tam za pomocą swojego konta Lidl. Następnie przeglądarka nie może otworzyć adresu zaczynającego się od lidl-com.monsieur-cuisine.Companion://login/prod?code=… – skopiuj ten adres (z komunikatu o błędzie lub z narzędzi programistycznych → Sieć) i wklej go poniżej. 3) Kliknij „Zaloguj się”. W tym celu nie trzeba zapisywać ustawień.",
+    "loginHelp": "Logowanie do Lidla wykorzystuje captcha i kod SMS, dzięki czemu logujesz się samodzielnie w przeglądarce. Raz: otwórz pomocnika zakładek i przeciągnij przycisk „MC-Code holen” na pasek zakładek. Następnie: 1) kliknij opcję „Utwórz link do logowania do Lidla” i zaloguj się na stronie Lidla (ponowne wyświetlenie strony logowania jest normalnym zjawiskiem). 2) Kliknij zakładkę „MC-Code holen” na stronie Lidla – kopiuje to adres przekierowania – i wklej go poniżej. 3) Kliknij „Zaloguj się”. Zapisywanie ustawień nie jest konieczne. Bez zakładki adres można znaleźć także w narzędziach programistycznych przeglądarki (Sieć, „Zapisz dziennik”, żądanie „oddzwonienia” ze statusem 302, nagłówek „lokalizacja”).",
     "monsieur-cuisine adapter settings": "Ustawienia adaptera dla kuchni monsieur",
-    "redirectHelp": "Adres zaczynający się od lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "Adres zaczynający się od lidl-com.monsieur-cuisine.Companion://login/prod?code= (zakładka kopiuje go za Ciebie)"
 }

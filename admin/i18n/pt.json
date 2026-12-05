@@ -5,12 +5,13 @@
     "Country code": "Código do país",
     "Language": "Linguagem",
     "Lidl login": "Login do Lidl",
+    "Open bookmark helper (once)": "Abrir auxiliar de favoritos (uma vez)",
     "Settings": "Configurações",
     "Store raw frames": "Armazene quadros brutos",
     "countryHelp": "País da sua conta Lidl, por ex. DE",
     "debugFramesHelp": "Grava a última mensagem bruta em debug.lastFrame (para solução de problemas)",
     "languageHelp": "Idioma da página de login e dos textos da receita, por ex. de-DE",
-    "loginHelp": "O login do Lidl usa um captcha, então você mesmo faz login no navegador. 1) Clique no primeiro botão: a página de login do Lidl abre em uma nova aba. 2) Faça login lá com sua conta Lidl. Posteriormente, o navegador não poderá abrir um endereço começando com lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copie este endereço (da mensagem de erro ou das ferramentas do desenvolvedor → Rede) e cole-o abaixo. 3) Clique em ‘Entrar’. Você não precisa salvar as configurações para isso.",
+    "loginHelp": "O login do Lidl usa um captcha e um código SMS, então você mesmo faz login no navegador. Uma vez: abra o auxiliar de favoritos e arraste o botão 'MC-Code holen' para sua barra de favoritos. Em seguida: 1) clique em 'Criar link de login do Lidl' e faça login na página do Lidl (acessar novamente na página de login depois é normal). 2) Clique no marcador 'MC-Code holen' na página do Lidl – ele copia o endereço de redirecionamento – e cole-o abaixo. 3) Clique em ‘Entrar’. Não é necessário salvar as configurações. Sem o marcador, o endereço também pode ser encontrado nas ferramentas de desenvolvimento do navegador (Rede, 'Preservar log', solicitação de 'retorno de chamada' com status 302, cabeçalho 'localização').",
     "monsieur-cuisine adapter settings": "Configurações do adaptador para monsieur-cuisine",
-    "redirectHelp": "O endereço começando com lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "O endereço começando com lidl-com.monsieur-cuisine.Companion://login/prod?code= (o marcador o copia para você)"
 }

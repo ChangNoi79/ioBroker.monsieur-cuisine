@@ -5,12 +5,13 @@
     "Country code": "Código del país",
     "Language": "Idioma",
     "Lidl login": "Iniciar sesión en Lidl",
+    "Open bookmark helper (once)": "Abrir asistente de marcador (una vez)",
     "Settings": "Ajustes",
     "Store raw frames": "Almacenar marcos sin editar",
     "countryHelp": "País de su cuenta Lidl, p.e. Delaware",
     "debugFramesHelp": "Escribe el último mensaje sin formato en debug.lastFrame (para solucionar problemas)",
     "languageHelp": "Idioma de la página de inicio de sesión y de los textos de las recetas, p. de-DE",
-    "loginHelp": "El inicio de sesión de Lidl utiliza un captcha, por lo que usted mismo inicia sesión en el navegador. 1) Haz clic en el primer botón: la página de inicio de sesión de Lidl se abre en una nueva pestaña. 2) Inicia sesión allí con tu cuenta Lidl. Luego, el navegador no puede abrir una dirección que comience con lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copie esta dirección (del mensaje de error o herramientas de desarrollador → Red) y péguela a continuación. 3) Haga clic en 'Iniciar sesión'. No es necesario guardar la configuración para esto.",
+    "loginHelp": "El inicio de sesión de Lidl utiliza un captcha y un código SMS, por lo que inicias sesión tú mismo en el navegador. Una vez: abre el asistente de marcadores y arrastra el botón 'MC-Code Holen' a tu barra de marcadores. Luego: 1) haga clic en 'Crear enlace de inicio de sesión de Lidl' e inicie sesión en la página de Lidl (es normal terminar nuevamente en la página de inicio de sesión después). 2) Haga clic en el marcador 'MC-Code Holen' en la página de Lidl (copia la dirección de redireccionamiento) y péguelo debajo. 3) Haga clic en 'Iniciar sesión'. No es necesario guardar la configuración. Sin el marcador, la dirección también se puede encontrar en las herramientas de desarrollo del navegador (Red, 'Conservar registro', solicitud de 'devolución de llamada' con estado 302, encabezado 'ubicación').",
     "monsieur-cuisine adapter settings": "Configuración del adaptador para monsieur-cuisine",
-    "redirectHelp": "La dirección que comienza con lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "La dirección que comienza con lidl-com.monsieur-cuisine.Companion://login/prod?code= (el marcador la copia por usted)"
 }

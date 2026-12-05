@@ -18,6 +18,20 @@
             "lg": 12,
             "xl": 12
         },
+        "_helperLink": {
+            "type": "staticLink",
+            "label": "Open bookmark helper (once)",
+            "href": "/adapter/monsieur-cuisine/login-helper.html",
+            "target": "_blank",
+            "button": true,
+            "variant": "outlined",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
         "_getLoginUrl": {
             "type": "sendTo",
             "label": "1. Create Lidl login link",

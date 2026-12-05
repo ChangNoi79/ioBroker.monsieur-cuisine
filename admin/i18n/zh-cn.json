@@ -5,12 +5,13 @@
     "Country code": "国家代码",
     "Language": "语言",
     "Lidl login": "利德尔登录",
+    "Open bookmark helper (once)": "打开书签助手（一次）",
     "Settings": "设置",
     "Store raw frames": "存储原始帧",
     "countryHelp": "您的 Lidl 帐户所在的国家/地区，例如德",
     "debugFramesHelp": "将最后一条原始消息写入 debug.lastFrame（用于故障排除）",
     "languageHelp": "登录页面和菜谱文本的语言，例如去DE",
-    "loginHelp": "Lidl 登录使用验证码，因此您可以在浏览器中自行登录。 1) 单击第一个按钮：Lidl 登录页面将在新选项卡中打开。 2) 使用您的 Lidl 帐户登录。此后，浏览器无法打开以lidl-com.monsieur-cuisine.Companion://login/prod?code=… 开头的地址 – 复制此地址（从错误消息或开发人员工具 → 网络）并将其粘贴到下面。 3) 单击“登录”。您不必为此保存设置。",
+    "loginHelp": "Lidl 登录使用验证码和短信代码，因此您可以在浏览器中自行登录。一次：打开书签助手并将“MC-Code Holen”按钮拖到书签栏中。然后：1）点击“创建Lidl登录链接”并登录Lidl页面（之后再次登录页面是正常的）。 2) 单击 Lidl 页面上的书签“MC-Code Holen” - 它会复制重定向地址 - 并将其粘贴到下面。 3) 单击“登录”。不需要保存设置。如果没有书签，也可以在浏览器开发人员工具中找到该地址（网络、“保留日志”、状态为 302 的请求“回调”、标头“位置”）。",
     "monsieur-cuisine adapter settings": "monsieur-cuisine 的适配器设置",
-    "redirectHelp": "以lidl-com.monsieur-cuisine.Companion://login/prod?code= 开头的地址"
+    "redirectHelp": "以lidl-com.monsieur-cuisine.Companion://login/prod?code= 开头的地址（书签会为您复制它）"
 }

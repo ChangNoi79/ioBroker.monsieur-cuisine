@@ -43,8 +43,15 @@
             "uk": "Актуальний статус Lidl Monsieur Cuisine Smart (MC3.0) через хмару Tecpal",
             "zh-cn": "通过 Tecpal 云查看 Lidl Monsieur Cuisine Smart (MC3.0) 的实时状态"
         },
-        "authors": ["Christian Hofmann <ChangNoi79@users.noreply.github.com>"],
-        "keywords": ["monsieur cuisine", "lidl", "tecpal", "kitchen"],
+        "authors": [
+            "Christian Hofmann <ChangNoi79@users.noreply.github.com>"
+        ],
+        "keywords": [
+            "monsieur cuisine",
+            "lidl",
+            "tecpal",
+            "kitchen"
+        ],
         "licenseInformation": {
             "type": "free",
             "license": "MIT"

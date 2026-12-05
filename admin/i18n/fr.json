@@ -5,12 +5,13 @@
     "Country code": "Code du pays",
     "Language": "Langue",
     "Lidl login": "Connexion Lidl",
+    "Open bookmark helper (once)": "Ouvrir l'assistant de favoris (une fois)",
     "Settings": "Paramètres",
     "Store raw frames": "Stocker les images brutes",
     "countryHelp": "Pays de votre compte Lidl, par ex. DE",
     "debugFramesHelp": "Écrit le dernier message brut dans debug.lastFrame (pour le dépannage)",
     "languageHelp": "Langue de la page de connexion et des textes de recettes, par ex. de-DE",
-    "loginHelp": "La connexion Lidl utilise un captcha, vous vous connectez donc vous-même dans le navigateur. 1) Cliquez sur le premier bouton : la page de connexion Lidl s'ouvre dans un nouvel onglet. 2) Connectez-vous avec votre compte Lidl. Ensuite le navigateur ne peut pas ouvrir une adresse commençant par lidl-com.monsieur-cuisine.Companion://login/prod?code=… – copiez cette adresse (à partir du message d'erreur, ou des outils de développement → Réseau) et collez-la ci-dessous. 3) Cliquez sur « Connexion ». Vous n'avez pas besoin d'enregistrer les paramètres pour cela.",
+    "loginHelp": "La connexion Lidl utilise un captcha et un code SMS, vous vous connectez donc vous-même dans le navigateur. Une fois : ouvrez l'assistant de favoris et faites glisser le bouton \"MC-Code Holen\" dans votre barre de favoris. Ensuite : 1) cliquez sur « Créer un lien de connexion Lidl » et connectez-vous sur la page Lidl (il est normal de se retrouver ensuite à nouveau sur la page de connexion). 2) Cliquez sur le signet « MC-Code Holen » sur la page Lidl – il copie l'adresse de redirection – et collez-la ci-dessous. 3) Cliquez sur « Connexion ». Il n'est pas nécessaire d'enregistrer les paramètres. Sans le signet, l'adresse peut également être trouvée dans les outils de développement du navigateur (Réseau, « Conserver le journal », demande de « rappel » avec le statut 302, en-tête « emplacement »).",
     "monsieur-cuisine adapter settings": "Paramètres de l'adaptateur pour monsieur-cuisine",
-    "redirectHelp": "L'adresse commençant par lidl-com.monsieur-cuisine.Companion://login/prod?code="
+    "redirectHelp": "L'adresse commençant par lidl-com.monsieur-cuisine.Companion://login/prod?code= (le marque-page la copie pour vous)"
 }
