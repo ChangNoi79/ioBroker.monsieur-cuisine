@@ -1,0 +1,106 @@
+{
+    "common": {
+        "name": "monsieur-cuisine",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "Monsieur Cuisine",
+            "de": "Monsieur Cuisine",
+            "ru": "Месье Кухня",
+            "pt": "Monsieur Cozinha",
+            "nl": "Mijnheer Keuken",
+            "fr": "Monsieur Cuisine",
+            "it": "Signor Cucina",
+            "es": "Señor cocina",
+            "pl": "Panie Kuchni",
+            "uk": "Monsieur Cuisine",
+            "zh-cn": "美食先生"
+        },
+        "desc": {
+            "en": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) via the Tecpal cloud",
+            "de": "Live-Status des Lidl Monsieur Cuisine Smart (MC3.0) über die Tecpal-Cloud",
+            "ru": "Текущий статус Lidl Monsieur Cuisine Smart (MC3.0) через облако Tecpal",
+            "pt": "Status ao vivo do Lidl Monsieur Cuisine Smart (MC3.0) através da nuvem Tecpal",
+            "nl": "Live status van de Lidl Monsieur Cuisine Smart (MC3.0) via de Tecpal-cloud",
+            "fr": "Statut en direct du Lidl Monsieur Cuisine Smart (MC3.0) via le cloud Tecpal",
+            "it": "Stato in tempo reale di Lidl Monsieur Cuisine Smart (MC3.0) tramite il cloud Tecpal",
+            "es": "Estado en vivo del Lidl Monsieur Cuisine Smart (MC3.0) a través de la nube de Tecpal",
+            "pl": "Status na żywo Lidl Monsieur Cuisine Smart (MC3.0) za pośrednictwem chmury Tecpal",
+            "uk": "Актуальний статус Lidl Monsieur Cuisine Smart (MC3.0) через хмару Tecpal",
+            "zh-cn": "通过 Tecpal 云查看 Lidl Monsieur Cuisine Smart (MC3.0) 的实时状态"
+        },
+        "authors": ["Christian Hofmann <ChangNoi79@users.noreply.github.com>"],
+        "keywords": ["monsieur cuisine", "lidl", "tecpal", "kitchen"],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "monsieur-cuisine.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/ChangNoi79/ioBroker.monsieur-cuisine/main/admin/monsieur-cuisine.png",
+        "readme": "https://github.com/ChangNoi79/ioBroker.monsieur-cuisine/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "household",
+        "compact": true,
+        "connectionType": "cloud",
+        "dataSource": "push",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.0.23"
+            }
+        ]
+    },
+    "native": {
+        "option1": true,
+        "option2": "42"
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Device or service connected",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}
