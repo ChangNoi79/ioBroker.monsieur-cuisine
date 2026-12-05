@@ -107,7 +107,8 @@ describe('PKCE and authorize URL', () => {
         const u = new URL(authorizeUrl(p));
         expect(u.origin + u.pathname).to.equal('https://accounts.lidl.com/connect/authorize');
         const q = u.searchParams;
-        expect(q.get('prompt')).to.equal('login');
+        expect(q.has('prompt')).to.equal(false);
+        expect(new URL(authorizeUrl(p, 'DE', 'de-DE', true)).searchParams.get('prompt')).to.equal('login');
         expect(q.get('response_type')).to.equal('code');
         expect(q.get('client_id')).to.equal(CLIENT_ID);
         expect(q.get('redirect_uri')).to.equal(REDIRECT_URI);

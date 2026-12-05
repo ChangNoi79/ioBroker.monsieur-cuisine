@@ -77,9 +77,8 @@ function newPkce() {
 function pkceChallenge(verifier) {
   return b64url((0, import_node_crypto.createHash)("sha256").update(verifier).digest());
 }
-function authorizeUrl(pkce, country = "DE", language = "de-DE") {
+function authorizeUrl(pkce, country = "DE", language = "de-DE", forceLogin = false) {
   const q = new URLSearchParams({
-    prompt: "login",
     response_type: "code",
     client_id: CLIENT_ID,
     redirect_uri: REDIRECT_URI,
@@ -91,6 +90,9 @@ function authorizeUrl(pkce, country = "DE", language = "de-DE") {
     CountryCode: country,
     Language: language
   });
+  if (forceLogin) {
+    q.set("prompt", "login");
+  }
   return `${ACCOUNTS}/connect/authorize?${q.toString()}`;
 }
 function parseRedirect(input) {

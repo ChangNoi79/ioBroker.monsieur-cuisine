@@ -104,14 +104,16 @@ export function pkceChallenge(verifier: string): string {
 
 /**
  * Browser link for the Lidl login (the user solves the captcha there).
+ * Without `forceLogin` an existing Lidl browser session is reused; `prompt=login`
+ * made Lidl's SMS verification loop back to the login page (observed 05.12.2026).
  *
- * @param pkce
- * @param country
- * @param language
+ * @param pkce PKCE pair
+ * @param country country code
+ * @param language language
+ * @param forceLogin add prompt=login
  */
-export function authorizeUrl(pkce: PkcePair, country = 'DE', language = 'de-DE'): string {
+export function authorizeUrl(pkce: PkcePair, country = 'DE', language = 'de-DE', forceLogin = false): string {
     const q = new URLSearchParams({
-        prompt: 'login',
         response_type: 'code',
         client_id: CLIENT_ID,
         redirect_uri: REDIRECT_URI,
@@ -123,6 +125,9 @@ export function authorizeUrl(pkce: PkcePair, country = 'DE', language = 'de-DE')
         CountryCode: country,
         Language: language,
     });
+    if (forceLogin) {
+        q.set('prompt', 'login');
+    }
     return `${ACCOUNTS}/connect/authorize?${q.toString()}`;
 }
 
