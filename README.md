@@ -87,6 +87,24 @@ After that the adapter keeps the session alive on its own. If this ever fails,
 The device does **not** report the actual temperature, weight, lid state or
 error codes.
 
+### Own recipes
+The adapter can create your own recipes in your Monsieur Cuisine account, with machine
+settings per step (manual cooking with time, temperature, speed and reverse rotation, or
+the scale). Send the recipe from a script:
+
+```js
+sendTo('monsieur-cuisine.0', 'createRecipe', { recipe: { /* see examples/kirschragout.json */ } }, res => log(res.result));
+```
+
+Commands: `previewRecipe` (readable check, uploads nothing), `createRecipe` (new draft, or
+update with `recipeId`), `listRecipes`, `getRecipe` (`{ id, own }`).
+
+New recipes are saved as **draft**. To see a recipe on the appliance, open it once on
+[monsieur-cuisine.com](https://www.monsieur-cuisine.com) → My recipes, add a picture and a
+category and save it as **private**. Later updates through the adapter keep picture,
+category and status. Write format adopted from
+[ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine).
+
 ## Changelog
 <!--
     Placeholder for the next version (at the beginning of the line):

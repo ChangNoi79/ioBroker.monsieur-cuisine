@@ -1,0 +1,80 @@
+{
+    "title": "Kirschragout mit ganzen Kirschen",
+    "description": "Fruchtiges Kirschragout – die Kirschen bleiben dank Rühraufsatz und Linkslauf ganz. Passt zu Grießbrei, Vanilleeis oder Kaiserschmarrn.",
+    "servings": 4,
+    "servingUnit": "Portionen",
+    "preparationMin": 5,
+    "readyInMin": 20,
+    "nutrientsPerServing": { "calories": 200, "protein": 1, "carbohydrate": 46, "fat": 0 },
+    "ingredients": [
+        { "name": "Sauerkirschen (Glas 720 ml, abgetropft, Saft auffangen)", "amount": 350, "unit": "g" },
+        { "name": "Kirschsaft aus dem Glas", "amount": 350, "unit": "g" },
+        { "name": "Zucker", "amount": 50, "unit": "g" },
+        { "name": "Rotwein (nach Wunsch)", "amount": 50, "unit": "g" },
+        { "name": "Vanillezucker", "amount": 1, "unit": "Päckchen" },
+        { "name": "Zimtstange", "amount": 1, "unit": "Stück" },
+        { "name": "Speisestärke", "amount": 25, "unit": "g" },
+        { "name": "kaltes Wasser", "amount": 4, "unit": "EL" }
+    ],
+    "steps": [
+        {
+            "title": "Kirschen abtropfen",
+            "description": "Die Sauerkirschen in einem Sieb abtropfen lassen und den Saft dabei auffangen."
+        },
+        {
+            "title": "350 g Kirschsaft in den Mixbehälter einwiegen.",
+            "description": "350 g Kirschsaft in den Mixbehälter einwiegen.",
+            "setting": { "weight": 350 }
+        },
+        {
+            "title": "50 g Zucker zugeben.",
+            "description": "50 g Zucker zugeben.",
+            "setting": { "weight": 50 }
+        },
+        {
+            "title": "50 g Rotwein zugeben (nach Wunsch).",
+            "description": "50 g Rotwein zugeben. Ohne Rotwein diesen Schritt überspringen.",
+            "setting": { "weight": 50 }
+        },
+        {
+            "title": "Vanillezucker und Zimtstange zugeben.",
+            "description": "1 Päckchen Vanillezucker und 1 Zimtstange in den Mixbehälter geben."
+        },
+        {
+            "title": "Soße aufkochen",
+            "description": "",
+            "setting": { "time": 360, "temperature": 100, "speed": 1 }
+        },
+        {
+            "title": "Stärke anrühren",
+            "description": "In der Zwischenzeit 25 g Speisestärke mit 4 EL kaltem Wasser in einer Tasse glatt rühren."
+        },
+        {
+            "title": "Angerührte Stärke durch die Deckelöffnung zugeben.",
+            "description": "Die angerührte Stärke durch die Deckelöffnung in die heiße Soße geben."
+        },
+        {
+            "title": "Soße binden",
+            "description": "",
+            "setting": { "time": 120, "temperature": 100, "speed": 3 }
+        },
+        {
+            "title": "Zimtstange herausnehmen und Rühraufsatz einsetzen.",
+            "description": "Die Zimtstange herausnehmen. Den Rühraufsatz einsetzen und kurz gegen den Uhrzeigersinn eindrehen."
+        },
+        {
+            "title": "350 g abgetropfte Kirschen zugeben.",
+            "description": "350 g abgetropfte Kirschen in den Mixbehälter einwiegen.",
+            "setting": { "weight": 350 }
+        },
+        {
+            "title": "Kirschen schonend erwärmen",
+            "description": "Im Linkslauf mit Rühraufsatz – so bleiben die Kirschen ganz.",
+            "setting": { "time": 180, "temperature": 90, "speed": 1, "reverse": true }
+        },
+        {
+            "title": "Servieren",
+            "description": "Den Rühraufsatz herausnehmen und das Kirschragout warm oder kalt servieren."
+        }
+    ]
+}

@@ -27,6 +27,7 @@ var path = __toESM(require("node:path"));
 var import_auth = require("./lib/auth");
 var import_grpc = require("./lib/grpc");
 var import_live = require("./lib/live");
+var import_ownRecipe = require("./lib/ownRecipe");
 var import_recipes = require("./lib/recipes");
 var import_session = require("./lib/session");
 var import_status = require("./lib/status");
@@ -156,11 +157,19 @@ class MonsieurCuisine extends utils.Adapter {
     await this.setStateChangedAsync("info.connection", false, true);
   }
   async onMessage(obj) {
-    var _a;
-    if (!(obj == null ? void 0 : obj.command) || !obj.callback) {
+    var _a, _b, _c;
+    if (!(obj == null ? void 0 : obj.command)) {
       return;
     }
-    const reply = (res) => this.sendTo(obj.from, obj.command, res, obj.callback);
+    const reply = (res) => {
+      var _a2;
+      if (obj.callback) {
+        this.sendTo(obj.from, obj.command, res, obj.callback);
+      } else if (obj.command !== "getLoginUrl") {
+        const text = (_a2 = res.error) != null ? _a2 : res.result;
+        this.log.info(`${obj.command}: ${typeof text === "string" ? text : JSON.stringify(text)}`);
+      }
+    };
     try {
       if (obj.command === "getLoginUrl") {
         const pkce = (0, import_auth.newPkce)();
@@ -172,6 +181,22 @@ class MonsieurCuisine extends utils.Adapter {
         const msg = obj.message;
         const redirect = typeof msg === "string" ? msg : (_a = msg == null ? void 0 : msg.redirect) != null ? _a : "";
         reply({ result: await this.finishLogin(redirect) });
+      } else if (obj.command === "previewRecipe") {
+        reply({ result: (0, import_ownRecipe.previewRecipe)(this.recipeFromMessage(obj.message)) });
+      } else if (obj.command === "createRecipe") {
+        const msg = (_b = obj.message) != null ? _b : {};
+        const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId);
+        reply({ result: res.text, recipeId: res.id, status: res.status });
+      } else if (obj.command === "getRecipe") {
+        const msg = (_c = obj.message) != null ? _c : {};
+        if (!msg.id) {
+          throw new Error("id missing");
+        }
+        reply({
+          result: msg.own ? await this.recipes.getOwnRecipe(Number(msg.id)) : await this.recipes.get(Number(msg.id))
+        });
+      } else if (obj.command === "listRecipes") {
+        reply({ result: await this.recipes.listOwnRecipes() });
       } else {
         reply({ error: `Unknown command ${obj.command}` });
       }
@@ -180,6 +205,37 @@ class MonsieurCuisine extends utils.Adapter {
       this.log.warn(`${obj.command}: ${text}`);
       reply({ error: text });
     }
+  }
+  /**
+   * Recipe from a message: `{recipe: {...}}`, `{recipe: "json"}` or the recipe itself.
+   *
+   * @param message message payload
+   */
+  recipeFromMessage(message) {
+    let m = message;
+    if (typeof m === "string") {
+      m = JSON.parse(m);
+    }
+    let r = m && typeof m === "object" && "recipe" in m ? m.recipe : m;
+    if (typeof r === "string") {
+      r = JSON.parse(r);
+    }
+    return r;
+  }
+  /**
+   * Uploads an own recipe as draft (or updates an existing one).
+   *
+   * @param recipe recipe in the simple format (validated)
+   * @param recipeId id of an own recipe to update
+   */
+  async uploadRecipe(recipe, recipeId) {
+    const payload = (0, import_ownRecipe.buildRecipePayload)(recipe, this.config.language || "de-DE");
+    const res = recipeId !== void 0 ? await this.recipes.updateOwnRecipe(Number(recipeId), payload) : await this.recipes.createOwnRecipe(payload);
+    this.log.info(
+      `Own recipe ${recipeId !== void 0 ? "updated" : "created"}: id ${res.id}, status ${res.status}`
+    );
+    const text = this.german ? res.status === "draft" ? `Rezept als Entwurf angelegt (ID ${res.id}). Damit es am Ger\xE4t erscheint: auf der Monsieur-Cuisine-Website ein Bild hochladen und auf \u201Eprivat\u201C stellen.` : `Rezept gespeichert (ID ${res.id}, Status ${res.status}).` : res.status === "draft" ? `Recipe created as draft (id ${res.id}). To show it on the appliance, add a picture on the Monsieur Cuisine website and set it to "private".` : `Recipe saved (id ${res.id}, status ${res.status}).`;
+    return { ...res, text };
   }
   async finishLogin(redirect) {
     var _a, _b;

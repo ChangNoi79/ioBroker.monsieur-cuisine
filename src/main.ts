@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import { McAuthError, type PkcePair, authorizeUrl, newPkce, parseRedirect } from './lib/auth';
 import { type DeviceStatus, isConnected, openGrpcStream } from './lib/grpc';
 import { LiveConnection } from './lib/live';
+import { buildRecipePayload, previewRecipe } from './lib/ownRecipe';
 import { RecipeClient } from './lib/recipes';
 import { Session, type SessionData, newSessionData } from './lib/session';
 import { DONE_STATES, type LiveStatus, RUNNING_STATES, decodeStatus, formatDuration } from './lib/status';
@@ -163,10 +164,18 @@ class MonsieurCuisine extends utils.Adapter {
     }
 
     private async onMessage(obj: ioBroker.Message): Promise<void> {
-        if (!obj?.command || !obj.callback) {
+        if (!obj?.command) {
             return;
         }
-        const reply = (res: Record<string, unknown>): void => this.sendTo(obj.from, obj.command, res, obj.callback);
+        // without callback (e.g. `iobroker message` on the command line) the answer goes to the log
+        const reply = (res: Record<string, unknown>): void => {
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, res, obj.callback);
+            } else if (obj.command !== 'getLoginUrl') {
+                const text = res.error ?? res.result;
+                this.log.info(`${obj.command}: ${typeof text === 'string' ? text : JSON.stringify(text)}`);
+            }
+        };
         try {
             if (obj.command === 'getLoginUrl') {
                 const pkce = newPkce();
@@ -179,6 +188,24 @@ class MonsieurCuisine extends utils.Adapter {
                 const msg = obj.message as { redirect?: string } | string | undefined;
                 const redirect = typeof msg === 'string' ? msg : (msg?.redirect ?? '');
                 reply({ result: await this.finishLogin(redirect) });
+            } else if (obj.command === 'previewRecipe') {
+                reply({ result: previewRecipe(this.recipeFromMessage(obj.message)) });
+            } else if (obj.command === 'createRecipe') {
+                const msg = (obj.message ?? {}) as { recipeId?: number };
+                const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId);
+                reply({ result: res.text, recipeId: res.id, status: res.status });
+            } else if (obj.command === 'getRecipe') {
+                const msg = (obj.message ?? {}) as { id?: number; own?: boolean };
+                if (!msg.id) {
+                    throw new Error('id missing');
+                }
+                reply({
+                    result: msg.own
+                        ? await this.recipes!.getOwnRecipe(Number(msg.id))
+                        : await this.recipes!.get(Number(msg.id)),
+                });
+            } else if (obj.command === 'listRecipes') {
+                reply({ result: await this.recipes!.listOwnRecipes() });
             } else {
                 reply({ error: `Unknown command ${obj.command}` });
             }
@@ -187,6 +214,48 @@ class MonsieurCuisine extends utils.Adapter {
             this.log.warn(`${obj.command}: ${text}`);
             reply({ error: text });
         }
+    }
+
+    /**
+     * Recipe from a message: `{recipe: {...}}`, `{recipe: "json"}` or the recipe itself.
+     *
+     * @param message message payload
+     */
+    private recipeFromMessage(message: unknown): unknown {
+        let m: any = message;
+        if (typeof m === 'string') {
+            m = JSON.parse(m);
+        }
+        let r = m && typeof m === 'object' && 'recipe' in m ? m.recipe : m;
+        if (typeof r === 'string') {
+            r = JSON.parse(r);
+        }
+        return r;
+    }
+
+    /**
+     * Uploads an own recipe as draft (or updates an existing one).
+     *
+     * @param recipe recipe in the simple format (validated)
+     * @param recipeId id of an own recipe to update
+     */
+    async uploadRecipe(recipe: unknown, recipeId?: number): Promise<{ id: number; status: string; text: string }> {
+        const payload = buildRecipePayload(recipe, this.config.language || 'de-DE');
+        const res =
+            recipeId !== undefined
+                ? await this.recipes!.updateOwnRecipe(Number(recipeId), payload)
+                : await this.recipes!.createOwnRecipe(payload);
+        this.log.info(
+            `Own recipe ${recipeId !== undefined ? 'updated' : 'created'}: id ${res.id}, status ${res.status}`,
+        );
+        const text = this.german
+            ? res.status === 'draft'
+                ? `Rezept als Entwurf angelegt (ID ${res.id}). Damit es am Gerät erscheint: auf der Monsieur-Cuisine-Website ein Bild hochladen und auf „privat“ stellen.`
+                : `Rezept gespeichert (ID ${res.id}, Status ${res.status}).`
+            : res.status === 'draft'
+              ? `Recipe created as draft (id ${res.id}). To show it on the appliance, add a picture on the Monsieur Cuisine website and set it to "private".`
+              : `Recipe saved (id ${res.id}, status ${res.status}).`;
+        return { ...res, text };
     }
 
     private async finishLogin(redirect: string): Promise<string> {
