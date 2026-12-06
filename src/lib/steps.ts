@@ -58,9 +58,9 @@ export function cleanText(text: string): string {
         .trim();
 }
 
-/** Text of a step – description, else name. */
+/** Text of a step – description, else name (official) or title (own recipes). */
 export function stepText(step: Obj): string | undefined {
-    for (const field of ['description', 'name']) {
+    for (const field of ['description', 'name', 'title']) {
         const v = step[field];
         if (typeof v === 'string') {
             const t = cleanText(v);
@@ -120,8 +120,11 @@ export function stepInfo(
         return info;
     }
     info.text = stepText(step);
-    if (typeof step.name === 'string' && cleanText(step.name)) {
-        info.name = cleanText(step.name);
+    for (const field of ['name', 'title']) {
+        if (typeof step[field] === 'string' && cleanText(step[field])) {
+            info.name = cleanText(step[field]);
+            break;
+        }
     }
     return info;
 }

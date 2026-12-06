@@ -87,6 +87,10 @@ describe('find step', () => {
 });
 
 describe('stepInfo', () => {
+    it('own recipes: title as name and as text fallback', () => {
+        const own = { servingSizes: [{ id: 5, steps: [{ order: 0, title: 'Soße aufkochen', description: '' }] }] };
+        expect(stepInfo(own, 1, 1)).to.deep.equal({ totalSteps: 1, text: 'Soße aufkochen', name: 'Soße aufkochen' });
+    });
     it('everything for the states', () => {
         expect(stepInfo(RECIPE, 1, 8)).to.deep.equal({
             totalSteps: 8,
