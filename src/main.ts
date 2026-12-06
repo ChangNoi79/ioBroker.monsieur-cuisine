@@ -423,7 +423,8 @@ class MonsieurCuisine extends utils.Adapter {
         if (state && state !== this.lastState) {
             if (DONE_STATES.has(state)) {
                 await this.set('status.finished', true);
-            } else if (RUNNING_STATES.has(state) || state === 'prepare') {
+            } else if (RUNNING_STATES.has(state)) {
+                // not on 'prepare': the device sends it right after recipe_done when returning to the menu
                 await this.set('status.finished', false);
             }
             if (state === 'step_done') {
