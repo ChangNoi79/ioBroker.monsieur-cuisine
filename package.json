@@ -1,6 +1,6 @@
 {
   "name": "iobroker.monsieur-cuisine",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) via the Tecpal cloud",
   "author": {
     "name": "Christian Hofmann",
