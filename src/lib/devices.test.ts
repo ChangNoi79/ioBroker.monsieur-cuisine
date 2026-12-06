@@ -46,6 +46,9 @@ describe('devices', () => {
         expect(deviceObjectName('Monsieur Cuisine Smart', 'Monsieur Cuisine Smart')).to.equal(undefined);
         expect(deviceObjectName('Mein Thermo-Ding', 'Monsieur Cuisine Smart')).to.equal(undefined);
         expect(deviceObjectName('', 'Monsieur Cuisine Smart')).to.equal('Monsieur Cuisine Smart');
+        expect(deviceObjectName('Monsieur Cuisine Küche', 'Monsieur Cuisine Smart')).to.equal(undefined);
+        expect(deviceObjectName('Monsieur Cuisine Compact', 'Küche')).to.equal('Küche');
+        expect(deviceObjectName(' Monsieur Cuisine ', 'Monsieur Cuisine Smart')).to.equal('Monsieur Cuisine Smart');
     });
 
     it('Smart: real sequence of 06.12.2026 (Kirschragout + cleaning) gives the same flags as 0.1', () => {

@@ -103,6 +103,12 @@ export const LEGACY_CHANNELS = ['device', 'status', 'recipe'];
 
 const MODEL_NAMES: Record<string, string> = { 'MC3.0': 'Smart', 'MC0.5': 'Compact' };
 
+/** Names the adapter gives on its own (deviceDisplayName without a name from the app). */
+const OWN_DEFAULT_NAMES = new Set([
+    'Monsieur Cuisine',
+    ...Object.values(MODEL_NAMES).map(n => `Monsieur Cuisine ${n}`),
+]);
+
 /**
  * True if a name looks like the factory name of the cloud ("MCSmart30" + digits/letters, often
  * containing the serial number) or equals the device id – such names are not shown.
@@ -139,7 +145,7 @@ export function deviceDisplayName(model: string, customName?: string, deviceId?:
 
 /**
  * Name the device object should get: the new display name, unless the current name was set by the
- * user in ioBroker (anything that is neither empty, a factory name nor one of our model names).
+ * user in ioBroker (anything that is neither empty, a factory name nor exactly one of our default names).
  *
  * @param current current common.name of the object (undefined = new object)
  * @param display display name from deviceDisplayName
@@ -151,7 +157,7 @@ export function deviceObjectName(
     deviceId?: string,
 ): string | undefined {
     const text = typeof current === 'string' ? current : (current?.en ?? current?.de ?? '');
-    const ours = !text.trim() || isFactoryName(text, deviceId) || /^Monsieur Cuisine( |$)/.test(text);
+    const ours = !text.trim() || isFactoryName(text, deviceId) || OWN_DEFAULT_NAMES.has(text.trim());
     if (!ours) {
         return undefined;
     }

@@ -94,6 +94,10 @@ const ACCOUNT_STATE_DEFS = [
 ];
 const LEGACY_CHANNELS = ["device", "status", "recipe"];
 const MODEL_NAMES = { "MC3.0": "Smart", "MC0.5": "Compact" };
+const OWN_DEFAULT_NAMES = /* @__PURE__ */ new Set([
+  "Monsieur Cuisine",
+  ...Object.values(MODEL_NAMES).map((n) => `Monsieur Cuisine ${n}`)
+]);
 function isFactoryName(name, deviceId) {
   const n = (name != null ? name : "").trim();
   if (!n) {
@@ -114,7 +118,7 @@ function deviceDisplayName(model, customName, deviceId) {
 function deviceObjectName(current, display, deviceId) {
   var _a, _b;
   const text = typeof current === "string" ? current : (_b = (_a = current == null ? void 0 : current.en) != null ? _a : current == null ? void 0 : current.de) != null ? _b : "";
-  const ours = !text.trim() || isFactoryName(text, deviceId) || /^Monsieur Cuisine( |$)/.test(text);
+  const ours = !text.trim() || isFactoryName(text, deviceId) || OWN_DEFAULT_NAMES.has(text.trim());
   if (!ours) {
     return void 0;
   }
