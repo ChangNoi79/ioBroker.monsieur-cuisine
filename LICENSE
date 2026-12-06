@@ -6,6 +6,9 @@ Parts of this software are ported from ha-monsieur-cuisine
 (https://github.com/MrVain74/ha-monsieur-cuisine), licensed under the MIT License:
 Copyright (c) 2026 MrVain74
 
+Compact (MC0.5) and multi-device support based on a contribution by giuseppe-falco
+(https://github.com/MrVain74/ha-monsieur-cuisine/pull/7), MIT License.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

@@ -6,8 +6,10 @@
  *
  * Preferred source is `extraInfo` (JSON, times in milliseconds). The fixed
  * 38-byte MC3.0 hex frame (`AA 00 25 02 …`) only fills gaps, using the few
- * confirmed offsets. The TLV frame (`5A A5`) of the MC0.5/Compact is not
- * decoded here (planned for later).
+ * confirmed offsets. The TLV frame (`5A A5`, inside `hexCommand.main`) of the
+ * MC0.5/Compact is decoded tag by tag (decodeTlv). For the Compact the state and
+ * the speed are taken from the TLV frame (see decodeStatus) – based on
+ * ha-monsieur-cuisine PR 7 by giuseppe-falco (MIT).
  */
 
 export class McStatusError extends Error {
@@ -237,6 +239,176 @@ export function decodeExtraInfo(extraInfo: string): LiveStatus {
     return st;
 }
 
+// --- TLV frame (MC0.5/Compact) ---------------------------------------------------
+// Frame: 5A A5 | checksum | opcode (0x40 = command ack, no status) | seq | payload length (2 B LE)
+// | tag count | payload. TLV: tag 2 B LE, length 1 B, value. Never use fixed offsets.
+
+const TAG_MODE = 0x0200;
+const TAG_SET_TIME = 0x0201;
+const TAG_MONITOR = 0x0202;
+const TAG_TEMPERATURE = 0x0203;
+const TAG_STATE = 0x0205;
+const TAG_TICK_TIME = 0x0211;
+const OPCODE_COMMAND_ACK = 0x40;
+
+/** Operating mode in TLV tag 0x0200. */
+export const TLV_MODE: Record<number, string> = {
+    1: 'manual',
+    2: 'knead',
+    3: 'steam',
+    4: 'roast',
+    5: 'scale',
+    6: 'turbo',
+};
+
+/** Device state in TLV tag 0x0205 → commandType. */
+export const TLV_STATE: Record<number, string> = {
+    0: 'prepare',
+    1: 'pause',
+    2: 'running',
+    4: 'done',
+    5: 'stop',
+    6: 'running',
+    7: 'turbo',
+    8: 'scale',
+};
+const TLV_STATE_PREHEAT = 6;
+
+const le = (b: Buffer): number => b.reduceRight((acc, byte) => acc * 256 + byte, 0);
+
+/**
+ * Splits a TLV payload into {tag: value}; a cut-off last entry is ignored.
+ *
+ * @param payload TLV bytes
+ */
+export function parseTlv(payload: Buffer): Map<number, Buffer> {
+    const out = new Map<number, Buffer>();
+    let i = 0;
+    while (i + 3 <= payload.length) {
+        const tag = payload[i] | (payload[i + 1] << 8);
+        const end = i + 3 + payload[i + 2];
+        if (end > payload.length) {
+            break;
+        }
+        out.set(tag, payload.subarray(i + 3, end));
+        i = end;
+    }
+    return out;
+}
+
+/**
+ * Gets the TLV frame from hexCommand: JSON `{main, footer}` (only main, footer stays private) or plain 5AA5… hex.
+ *
+ * @param hexCommand raw hexCommand
+ */
+export function extractMain(hexCommand: string): string | undefined {
+    const raw = hexCommand.trim();
+    if (raw.startsWith('{')) {
+        try {
+            const main = (JSON.parse(raw) as { main?: unknown }).main;
+            return typeof main === 'string' && main ? main : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+    return raw.slice(0, 4).toLowerCase() === '5aa5' ? raw : undefined;
+}
+
+/**
+ * Decodes a TLV status frame (main). Speed is reported raw (halving is decided by the caller).
+ *
+ * @param mainHex hex string starting with 5AA5
+ */
+export function decodeTlv(mainHex: string): LiveStatus & { tlvStateRaw?: number } {
+    const c = mainHex.trim().replace(/\s+/g, '');
+    if (!/^([0-9a-fA-F]{2})*$/.test(c)) {
+        throw new McStatusError('TLV frame is not a valid hex string');
+    }
+    const raw = Buffer.from(c, 'hex');
+    if (raw.length < 8) {
+        throw new McStatusError('TLV frame too short');
+    }
+    if (raw[0] !== 0x5a || raw[1] !== 0xa5) {
+        throw new McStatusError('TLV frame does not start with 5AA5');
+    }
+    const st: LiveStatus & { tlvStateRaw?: number } = newStatus('tlv');
+    if (raw[3] === OPCODE_COMMAND_ACK) {
+        return st;
+    }
+    const len = raw[5] | (raw[6] << 8);
+    const tags = parseTlv(len ? raw.subarray(8, 8 + len) : raw.subarray(8));
+
+    let v = tags.get(TAG_MODE);
+    if (v && v.length >= 1) {
+        st.deviceModeRaw = v[0];
+        st.deviceMode = TLV_MODE[v[0]];
+        if (v.length >= 5) {
+            const rid = le(v.subarray(1, 5));
+            if (rid !== 0xffffffff && rid > 0) {
+                st.recipeId = rid;
+            }
+        }
+        if (v.length >= 6 && v[5] > 0) {
+            st.stepIndex = v[5];
+        }
+        if (v.length >= 7 && v[6] !== 0xff && v[6] > 0) {
+            st.totalStepIndex = v[6];
+        }
+    }
+    v = tags.get(TAG_STATE);
+    if (v && v.length >= 1) {
+        st.tlvStateRaw = v[0];
+        st.commandType = TLV_STATE[v[0]];
+        st.isPreheat = v[0] === TLV_STATE_PREHEAT;
+        if (st.commandType === undefined) {
+            st.problems.push(`unknown TLV state ${v[0]}`);
+        }
+    }
+    v = tags.get(TAG_TEMPERATURE);
+    if (v && v.length >= 3) {
+        const t = le(v.subarray(1, 3));
+        if (t > 0) {
+            st.targetTemp = t;
+        }
+    }
+    v = tags.get(TAG_MONITOR);
+    if (v && v.length >= 2) {
+        st.direction = v[0] === 1 ? 'left' : 'right';
+        st.speedRaw = v[1];
+        st.speed = v[1];
+    }
+    v = tags.get(TAG_TICK_TIME);
+    if (v && v.length >= 3) {
+        const tick = le(v.subarray(0, 2));
+        st.isCountdown = v[2] === 0;
+        if (st.isCountdown) {
+            st.remainingSeconds = tick;
+        } else {
+            st.elapsedSeconds = tick;
+        }
+    }
+    v = tags.get(TAG_SET_TIME);
+    if (v && v.length >= 2) {
+        st.totalSeconds = le(v.subarray(0, 2));
+    }
+    if (st.elapsedSeconds === undefined && st.totalSeconds !== undefined && st.remainingSeconds !== undefined) {
+        st.elapsedSeconds = Math.max(st.totalSeconds - st.remainingSeconds, 0);
+    }
+    return st;
+}
+
+/** Models whose live status is decoded. */
+export const LIVE_MODELS = ['MC3.0', 'MC0.5'];
+
+/**
+ * True for the Compact (MC0.5).
+ *
+ * @param model deviceModel
+ */
+export function isCompact(model?: string): boolean {
+    return !!model && model.includes('MC0.5');
+}
+
 /** Fills empty fields of `base` from `extra` without overwriting. */
 function merge(base: LiveStatus, extra: LiveStatus): LiveStatus {
     const b = base as unknown as Record<string, unknown>;
@@ -259,8 +431,9 @@ function merge(base: LiveStatus, extra: LiveStatus): LiveStatus {
  *
  * @param hexCommand raw hex frame
  * @param extraInfo extraInfo JSON
+ * @param model deviceModel (MC0.5 takes state and speed from the TLV frame)
  */
-export function decodeStatus(hexCommand?: string, extraInfo?: string): LiveStatus {
+export function decodeStatus(hexCommand?: string, extraInfo?: string, model?: string): LiveStatus {
     let st = newStatus();
     if (extraInfo) {
         try {
@@ -271,14 +444,38 @@ export function decodeStatus(hexCommand?: string, extraInfo?: string): LiveStatu
     }
     if (hexCommand) {
         const raw = hexCommand.trim();
-        if (raw.startsWith('{') || raw.slice(0, 4).toLowerCase() === '5aa5') {
-            st.problems.push('hexCommand: TLV frame (MC0.5/Compact) not supported yet');
-        } else {
-            try {
+        const main = extractMain(raw);
+        try {
+            if (main) {
+                const tlv = decodeTlv(main);
+                if (isCompact(model)) {
+                    // Compact: extraInfo only carries the last command (stays START after the end);
+                    // the state comes from the frame. Speed is the plain level there.
+                    if (tlv.commandType !== undefined) {
+                        st.commandType = tlv.commandType;
+                    }
+                    if (tlv.speed !== undefined) {
+                        st.speed = tlv.speed;
+                        st.speedRaw = tlv.speedRaw;
+                    }
+                    for (const k of ['remainingSeconds', 'totalSeconds', 'elapsedSeconds', 'isCountdown'] as const) {
+                        if (tlv[k] !== undefined) {
+                            (st as any)[k] = tlv[k];
+                        }
+                    }
+                } else if (tlv.speedRaw !== undefined) {
+                    // unknown models: halved like in the original until confirmed
+                    tlv.speed = tlv.speedRaw / 2;
+                }
+                delete tlv.tlvStateRaw;
+                st = merge(st, tlv);
+            } else if (raw.startsWith('{') || raw.slice(0, 4).toLowerCase() === '5aa5') {
+                st.problems.push('hexCommand: no TLV main frame');
+            } else {
                 st = merge(st, decodeMc3(raw));
-            } catch (err) {
-                st.problems.push(`hexCommand: ${(err as Error).message}`);
             }
+        } catch (err) {
+            st.problems.push(`hexCommand: ${(err as Error).message}`);
         }
     }
     if (!st.sources.length) {

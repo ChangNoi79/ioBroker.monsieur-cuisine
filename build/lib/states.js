@@ -18,7 +18,10 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var states_exports = {};
 __export(states_exports, {
-  STATE_DEFS: () => STATE_DEFS
+  ACCOUNT_STATE_DEFS: () => ACCOUNT_STATE_DEFS,
+  DEVICE_STATE_DEFS: () => DEVICE_STATE_DEFS,
+  LEGACY_CHANNELS: () => LEGACY_CHANNELS,
+  deviceDisplayName: () => deviceDisplayName
 });
 module.exports = __toCommonJS(states_exports);
 const ch = (id, en, de) => ({ id, type: "channel", common: { name: { en, de } } });
@@ -27,11 +30,11 @@ const st = (id, type, role, en, de, extra = {}) => ({
   type: "state",
   common: { name: { en, de }, type, role, read: true, write: false, ...extra }
 });
-const STATE_DEFS = [
-  ch("device", "Device", "Ger\xE4t"),
-  st("device.online", "boolean", "indicator.reachable", "Device online", "Ger\xE4t online", { def: false }),
-  st("device.model", "string", "info.model", "Model", "Modell"),
-  st("device.name", "string", "info.name", "Name", "Name"),
+const DEVICE_STATE_DEFS = [
+  ch("info", "Device information", "Ger\xE4teinformation"),
+  st("info.online", "boolean", "indicator.reachable", "Device online", "Ger\xE4t online", { def: false }),
+  st("info.model", "string", "info.model", "Model", "Modell"),
+  st("info.name", "string", "info.name", "Name", "Name"),
   ch("status", "Status", "Status"),
   st(
     "status.state",
@@ -81,12 +84,26 @@ const STATE_DEFS = [
   st("recipe.step", "number", "value", "Current step", "Aktueller Schritt"),
   st("recipe.totalSteps", "number", "value", "Number of steps", "Anzahl Schritte"),
   st("recipe.stepText", "string", "text", "Step text", "Schritttext"),
-  st("recipe.stepName", "string", "text", "Step title", "Schritttitel"),
+  st("recipe.stepName", "string", "text", "Step title", "Schritttitel")
+];
+const ACCOUNT_STATE_DEFS = [
   ch("debug", "Debug", "Fehlersuche"),
   st("debug.lastFrame", "json", "json", "Last raw message", "Letzte Rohmeldung")
 ];
+const LEGACY_CHANNELS = ["device", "status", "recipe"];
+const MODEL_NAMES = { "MC3.0": "Smart", "MC0.5": "Compact" };
+function deviceDisplayName(model, customName) {
+  if (customName && customName.trim()) {
+    return customName.trim();
+  }
+  const known = Object.keys(MODEL_NAMES).find((m) => model.includes(m));
+  return `Monsieur Cuisine ${known ? MODEL_NAMES[known] : model || ""}`.trim();
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  STATE_DEFS
+  ACCOUNT_STATE_DEFS,
+  DEVICE_STATE_DEFS,
+  LEGACY_CHANNELS,
+  deviceDisplayName
 });
 //# sourceMappingURL=states.js.map

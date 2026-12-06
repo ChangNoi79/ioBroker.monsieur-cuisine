@@ -410,3 +410,41 @@ describe('cleaning program (live frame MC3.0)', () => {
         expect(st.cookMode).to.equal('clean');
     });
 });
+
+// Anonymized Compact frames (2 min, 50 °C, speed 1) from ha-monsieur-cuisine PR 7 by giuseppe-falco (MIT).
+const COMPACT_EXTRA = '{"command":1,"commandType":"START","cookMode":3,"timeStamp":1796040432641}';
+const COMPACT_RUNNING =
+    '{"main":"5AA5D910004E000D00020701FFFFFFFF0000010203780000020202000103020301320005020102070206000000000000080203010000090201010E020100110203210000100205FFFFFFFF000B020100060203000000","footer":"25000000000000000000000000000000"}';
+const COMPACT_DONE =
+    '{"main":"5AA50B10004E000D00020701FFFFFFFF0000010203000000020202000003020301000005020100070206000000000000080203010000090201010E020100110203000000100205FFFFFFFF000B020100060203000000","footer":"45000000000000000000000000000000"}';
+
+describe('Compact (MC0.5) TLV frame', () => {
+    it('state and plain speed come from the frame', () => {
+        const st = decodeStatus(COMPACT_RUNNING, COMPACT_EXTRA, 'MC0.5');
+        expect(st.commandType).to.equal('running');
+        expect(st.speed).to.equal(1);
+        expect(st.targetTemp).to.equal(50);
+        expect(st.remainingSeconds).to.equal(33);
+        expect(st.totalSeconds).to.equal(120);
+        expect(st.direction).to.equal('right');
+        expect(st.deviceMode).to.equal('manual');
+        expect(st.recipeId).to.equal(undefined);
+    });
+
+    it('after the end extraInfo still says START, the frame says prepare', () => {
+        const st = decodeStatus(COMPACT_DONE, COMPACT_EXTRA, 'MC0.5');
+        expect(st.commandType).to.equal('prepare');
+        expect(st.remainingSeconds).to.equal(0);
+    });
+
+    it('without model the behaviour is unchanged (extraInfo wins, speed halved)', () => {
+        const st = decodeStatus(COMPACT_RUNNING, COMPACT_EXTRA);
+        expect(st.commandType).to.equal('start');
+        expect(st.speed).to.equal(0.5);
+    });
+
+    it('footer and broken frames do not throw', () => {
+        expect(decodeStatus('{"footer":"25"}', undefined, 'MC0.5').problems.join()).to.contain('no TLV main frame');
+        expect(decodeStatus('{"main":"5AA5zz"}', undefined, 'MC0.5').problems.join()).to.contain('hexCommand');
+    });
+});

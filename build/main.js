@@ -31,10 +31,10 @@ var import_diagnosis = require("./lib/diagnosis");
 var import_ownRecipe = require("./lib/ownRecipe");
 var import_recipes = require("./lib/recipes");
 var import_session = require("./lib/session");
+var import_devices = require("./lib/devices");
 var import_status = require("./lib/status");
 var import_states = require("./lib/states");
 var import_steps = require("./lib/steps");
-const LIVE_MODEL = "MC3.0";
 const PENDING_LOGIN_MAX_AGE_MS = 30 * 6e4;
 const SESSION_FILE = "session.json";
 class MonsieurCuisine extends utils.Adapter {
@@ -42,8 +42,9 @@ class MonsieurCuisine extends utils.Adapter {
   session;
   live;
   recipes;
-  lastStatus;
-  lastState = "";
+  /** per device id */
+  devices = /* @__PURE__ */ new Map();
+  legacyChecked = false;
   foreignModels = /* @__PURE__ */ new Set();
   loginBusy = false;
   german = true;
@@ -107,7 +108,7 @@ class MonsieurCuisine extends utils.Adapter {
   }
   // --- states --------------------------------------------------------------------
   async createStates() {
-    for (const def of import_states.STATE_DEFS) {
+    for (const def of import_states.ACCOUNT_STATE_DEFS) {
       if (def.id.startsWith("debug") && !this.config.debugFrames) {
         continue;
       }
@@ -119,6 +120,53 @@ class MonsieurCuisine extends utils.Adapter {
     }
     if (!this.config.debugFrames) {
       await this.delObjectAsync("debug", { recursive: true }).catch(() => void 0);
+    }
+  }
+  /**
+   * Context of a device; creates its object tree on the first message.
+   *
+   * @param msg live message
+   */
+  async deviceFor(msg) {
+    const id = msg.deviceId || "";
+    let ctx = this.devices.get(id);
+    if (ctx) {
+      if (!ctx.model && msg.deviceModel) {
+        ctx.model = msg.deviceModel;
+      }
+      return ctx;
+    }
+    ctx = (0, import_devices.newDeviceContext)((0, import_devices.deviceKey)(msg.deviceModel, id), msg.deviceModel || "");
+    this.devices.set(id, ctx);
+    await this.extendObjectAsync(ctx.key, {
+      type: "device",
+      common: { name: (0, import_states.deviceDisplayName)(ctx.model, msg.deviceCustomName) },
+      native: {}
+    });
+    for (const def of import_states.DEVICE_STATE_DEFS) {
+      await this.extendObjectAsync(`${ctx.key}.${def.id}`, {
+        type: def.type,
+        common: def.common,
+        native: {}
+      });
+    }
+    await this.removeLegacyObjects();
+    return ctx;
+  }
+  /** 0.1.x had one device without a device object: remove exactly those own folders once. */
+  async removeLegacyObjects() {
+    if (this.legacyChecked) {
+      return;
+    }
+    this.legacyChecked = true;
+    for (const id of import_states.LEGACY_CHANNELS) {
+      const obj = await this.getObjectAsync(id).catch(() => null);
+      if ((obj == null ? void 0 : obj.type) === "channel") {
+        this.log.info(`Removing old states "${id}.*" of version 0.1 (now below the device object)`);
+        await this.delObjectAsync(id, { recursive: true }).catch(
+          (err) => this.log.warn(`Could not remove ${id}: ${err.message}`)
+        );
+      }
     }
   }
   async set(id, val) {
@@ -345,101 +393,105 @@ class MonsieurCuisine extends utils.Adapter {
       );
     }
     if ((_a = this.diag) == null ? void 0 : _a.active) {
-      this.diag.record(msg, (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0));
+      this.diag.record(
+        msg,
+        (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0, msg.deviceModel)
+      );
     }
     void this.applyMessage(msg).catch((err) => this.log.warn(`Could not update states: ${err.message}`));
   }
   async applyMessage(msg) {
     var _a, _b, _c, _d;
-    const online = (0, import_grpc.isConnected)(msg);
-    await this.set("device.online", online);
-    if (msg.deviceModel) {
-      await this.set("device.model", msg.deviceModel);
-    }
-    if (msg.deviceCustomName) {
-      await this.set("device.name", msg.deviceCustomName);
-    }
-    await this.set("status.lastUpdate", Date.now());
     const model = msg.deviceModel || "";
-    if (model && !model.includes(LIVE_MODEL)) {
+    if (model && !import_status.LIVE_MODELS.some((m) => model.includes(m))) {
       if (!this.foreignModels.has(model)) {
         this.foreignModels.add(model);
         this.log.info(
-          `Model ${model} is not decoded (only ${LIVE_MODEL}). Enable debug log to record raw frames.`
+          `Model ${model} is not decoded (only ${import_status.LIVE_MODELS.join(", ")}). Please run the diagnosis in the adapter settings.`
         );
       }
       return;
     }
+    const ctx = await this.deviceFor(msg);
+    const p = (id) => `${ctx.key}.${id}`;
+    const online = (0, import_grpc.isConnected)(msg);
+    await this.set(p("info.online"), online);
+    if (msg.deviceModel) {
+      await this.set(p("info.model"), msg.deviceModel);
+    }
+    if (msg.deviceCustomName) {
+      await this.set(p("info.name"), msg.deviceCustomName);
+    }
+    await this.set(p("status.lastUpdate"), Date.now());
     if (!msg.extraInfo && !msg.hexCommand) {
       if (!online) {
-        await this.set("status.running", false);
+        await this.set(p("status.running"), false);
       }
       return;
     }
-    const st = (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0);
+    const st = (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0, model);
     if (st.problems.length) {
-      this.log.debug(`Decoding notes: ${st.problems.join("; ")}`);
+      this.log.debug(`Decoding notes (${ctx.key}): ${st.problems.join("; ")}`);
     }
-    this.lastStatus = st;
     const state = (_a = st.commandType) != null ? _a : "";
-    await this.set("status.state", state);
-    await this.set("status.running", online && import_status.RUNNING_STATES.has(state));
-    if (state && state !== this.lastState) {
-      if (import_status.DONE_STATES.has(state)) {
-        await this.set("status.finished", true);
-      } else if (import_status.RUNNING_STATES.has(state)) {
-        await this.set("status.finished", false);
-      }
-      if (state === "step_done") {
-        await this.set("status.stepFinished", true);
-      } else if (import_status.RUNNING_STATES.has(state) || state === "prepare" || import_status.DONE_STATES.has(state)) {
-        await this.set("status.stepFinished", false);
-      }
-      this.lastState = state;
+    const flags = (0, import_devices.updateFlags)(ctx, st);
+    await this.set(p("status.state"), state);
+    await this.set(p("status.running"), online && import_status.RUNNING_STATES.has(state));
+    if (flags.finished !== void 0) {
+      await this.set(p("status.finished"), flags.finished);
     }
-    await this.set("status.mode", (_b = st.deviceMode) != null ? _b : st.cookMode);
-    await this.set("status.targetTemperature", st.targetTemp);
-    await this.set("status.speed", st.speed);
-    await this.set("status.direction", st.direction);
-    await this.set("status.remainingTime", st.remainingSeconds);
-    await this.set("status.remainingTimeText", (0, import_status.formatDuration)(st.remainingSeconds));
-    await this.set("status.elapsedTime", st.elapsedSeconds);
-    await this.set("status.totalTime", st.totalSeconds);
-    await this.set("status.countdown", st.isCountdown);
-    await this.set("status.preheat", st.isPreheat);
-    await this.set("status.scaleActive", (_c = st.scaleActive) != null ? _c : st.cookMode === "scale" || st.deviceMode === "scale");
-    await this.set("status.turbo", (_d = st.turboActive) != null ? _d : st.cookMode === "turbo");
-    await this.set("recipe.id", st.recipeId);
-    await this.set("recipe.name", st.recipeName);
-    await this.set("recipe.image", st.recipeImage);
-    await this.set("recipe.step", st.stepIndex);
-    await this.applyRecipe(st);
+    if (flags.stepFinished !== void 0) {
+      await this.set(p("status.stepFinished"), flags.stepFinished);
+    }
+    await this.set(p("status.mode"), (_b = st.deviceMode) != null ? _b : st.cookMode);
+    await this.set(p("status.targetTemperature"), st.targetTemp);
+    await this.set(p("status.speed"), st.speed);
+    await this.set(p("status.direction"), st.direction);
+    await this.set(p("status.remainingTime"), st.remainingSeconds);
+    await this.set(p("status.remainingTimeText"), (0, import_status.formatDuration)(st.remainingSeconds));
+    await this.set(p("status.elapsedTime"), st.elapsedSeconds);
+    await this.set(p("status.totalTime"), st.totalSeconds);
+    await this.set(p("status.countdown"), st.isCountdown);
+    await this.set(p("status.preheat"), st.isPreheat);
+    await this.set(
+      p("status.scaleActive"),
+      (_c = st.scaleActive) != null ? _c : st.cookMode === "scale" || st.deviceMode === "scale"
+    );
+    await this.set(p("status.turbo"), (_d = st.turboActive) != null ? _d : st.cookMode === "turbo");
+    await this.set(p("recipe.id"), st.recipeId);
+    await this.set(p("recipe.name"), st.recipeName);
+    await this.set(p("recipe.image"), st.recipeImage);
+    await this.set(p("recipe.step"), st.stepIndex);
+    await this.applyRecipe(ctx, st);
     if (st.recipeId !== void 0 && !this.recipes.cached(st.recipeId)) {
       const id = st.recipeId;
       this.recipes.get(id).then(
         () => {
           var _a2;
           this.log.debug(`Recipe ${id} loaded`);
-          if (((_a2 = this.lastStatus) == null ? void 0 : _a2.recipeId) === id) {
-            void this.applyRecipe(this.lastStatus);
+          for (const c of this.devices.values()) {
+            if (((_a2 = c.lastStatus) == null ? void 0 : _a2.recipeId) === id) {
+              void this.applyRecipe(c, c.lastStatus);
+            }
           }
         },
         (err) => this.log.debug(`Recipe ${id} could not be loaded: ${err.message}`)
       );
     }
   }
-  async applyRecipe(st) {
+  async applyRecipe(ctx, st) {
     var _a;
+    const p = (id) => `${ctx.key}.${id}`;
     const recipe = st.recipeId !== void 0 ? this.recipes.cached(st.recipeId) : void 0;
     const info = (0, import_steps.stepInfo)(recipe, st.servingSizeId, st.stepIndex);
     if (!recipe && st.recipeId !== void 0) {
-      await this.set("recipe.totalSteps", st.totalStepIndex);
+      await this.set(p("recipe.totalSteps"), st.totalStepIndex);
       return;
     }
-    await this.set("recipe.servingSize", info.servingSize);
-    await this.set("recipe.totalSteps", (_a = info.totalSteps) != null ? _a : st.totalStepIndex);
-    await this.set("recipe.stepText", info.text);
-    await this.set("recipe.stepName", info.name);
+    await this.set(p("recipe.servingSize"), info.servingSize);
+    await this.set(p("recipe.totalSteps"), (_a = info.totalSteps) != null ? _a : st.totalStepIndex);
+    await this.set(p("recipe.stepText"), info.text);
+    await this.set(p("recipe.stepName"), info.name);
   }
 }
 if (require.main !== module) {

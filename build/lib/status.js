@@ -21,14 +21,21 @@ __export(status_exports, {
   APP_COOK_MODE: () => APP_COOK_MODE,
   DEVICE_MODE: () => DEVICE_MODE,
   DONE_STATES: () => DONE_STATES,
+  LIVE_MODELS: () => LIVE_MODELS,
   MC3_FRAME_MIN_LEN: () => MC3_FRAME_MIN_LEN,
   McStatusError: () => McStatusError,
   RUNNING_STATES: () => RUNNING_STATES,
+  TLV_MODE: () => TLV_MODE,
+  TLV_STATE: () => TLV_STATE,
   decodeExtraInfo: () => decodeExtraInfo,
   decodeMc3: () => decodeMc3,
   decodeStatus: () => decodeStatus,
   decodeTargetTemp: () => decodeTargetTemp,
-  formatDuration: () => formatDuration
+  decodeTlv: () => decodeTlv,
+  extractMain: () => extractMain,
+  formatDuration: () => formatDuration,
+  isCompact: () => isCompact,
+  parseTlv: () => parseTlv
 });
 module.exports = __toCommonJS(status_exports);
 class McStatusError extends Error {
@@ -205,6 +212,139 @@ function decodeExtraInfo(extraInfo) {
   }
   return st;
 }
+const TAG_MODE = 512;
+const TAG_SET_TIME = 513;
+const TAG_MONITOR = 514;
+const TAG_TEMPERATURE = 515;
+const TAG_STATE = 517;
+const TAG_TICK_TIME = 529;
+const OPCODE_COMMAND_ACK = 64;
+const TLV_MODE = {
+  1: "manual",
+  2: "knead",
+  3: "steam",
+  4: "roast",
+  5: "scale",
+  6: "turbo"
+};
+const TLV_STATE = {
+  0: "prepare",
+  1: "pause",
+  2: "running",
+  4: "done",
+  5: "stop",
+  6: "running",
+  7: "turbo",
+  8: "scale"
+};
+const TLV_STATE_PREHEAT = 6;
+const le = (b) => b.reduceRight((acc, byte) => acc * 256 + byte, 0);
+function parseTlv(payload) {
+  const out = /* @__PURE__ */ new Map();
+  let i = 0;
+  while (i + 3 <= payload.length) {
+    const tag = payload[i] | payload[i + 1] << 8;
+    const end = i + 3 + payload[i + 2];
+    if (end > payload.length) {
+      break;
+    }
+    out.set(tag, payload.subarray(i + 3, end));
+    i = end;
+  }
+  return out;
+}
+function extractMain(hexCommand) {
+  const raw = hexCommand.trim();
+  if (raw.startsWith("{")) {
+    try {
+      const main = JSON.parse(raw).main;
+      return typeof main === "string" && main ? main : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  return raw.slice(0, 4).toLowerCase() === "5aa5" ? raw : void 0;
+}
+function decodeTlv(mainHex) {
+  const c = mainHex.trim().replace(/\s+/g, "");
+  if (!/^([0-9a-fA-F]{2})*$/.test(c)) {
+    throw new McStatusError("TLV frame is not a valid hex string");
+  }
+  const raw = Buffer.from(c, "hex");
+  if (raw.length < 8) {
+    throw new McStatusError("TLV frame too short");
+  }
+  if (raw[0] !== 90 || raw[1] !== 165) {
+    throw new McStatusError("TLV frame does not start with 5AA5");
+  }
+  const st = newStatus("tlv");
+  if (raw[3] === OPCODE_COMMAND_ACK) {
+    return st;
+  }
+  const len = raw[5] | raw[6] << 8;
+  const tags = parseTlv(len ? raw.subarray(8, 8 + len) : raw.subarray(8));
+  let v = tags.get(TAG_MODE);
+  if (v && v.length >= 1) {
+    st.deviceModeRaw = v[0];
+    st.deviceMode = TLV_MODE[v[0]];
+    if (v.length >= 5) {
+      const rid = le(v.subarray(1, 5));
+      if (rid !== 4294967295 && rid > 0) {
+        st.recipeId = rid;
+      }
+    }
+    if (v.length >= 6 && v[5] > 0) {
+      st.stepIndex = v[5];
+    }
+    if (v.length >= 7 && v[6] !== 255 && v[6] > 0) {
+      st.totalStepIndex = v[6];
+    }
+  }
+  v = tags.get(TAG_STATE);
+  if (v && v.length >= 1) {
+    st.tlvStateRaw = v[0];
+    st.commandType = TLV_STATE[v[0]];
+    st.isPreheat = v[0] === TLV_STATE_PREHEAT;
+    if (st.commandType === void 0) {
+      st.problems.push(`unknown TLV state ${v[0]}`);
+    }
+  }
+  v = tags.get(TAG_TEMPERATURE);
+  if (v && v.length >= 3) {
+    const t = le(v.subarray(1, 3));
+    if (t > 0) {
+      st.targetTemp = t;
+    }
+  }
+  v = tags.get(TAG_MONITOR);
+  if (v && v.length >= 2) {
+    st.direction = v[0] === 1 ? "left" : "right";
+    st.speedRaw = v[1];
+    st.speed = v[1];
+  }
+  v = tags.get(TAG_TICK_TIME);
+  if (v && v.length >= 3) {
+    const tick = le(v.subarray(0, 2));
+    st.isCountdown = v[2] === 0;
+    if (st.isCountdown) {
+      st.remainingSeconds = tick;
+    } else {
+      st.elapsedSeconds = tick;
+    }
+  }
+  v = tags.get(TAG_SET_TIME);
+  if (v && v.length >= 2) {
+    st.totalSeconds = le(v.subarray(0, 2));
+  }
+  if (st.elapsedSeconds === void 0 && st.totalSeconds !== void 0 && st.remainingSeconds !== void 0) {
+    st.elapsedSeconds = Math.max(st.totalSeconds - st.remainingSeconds, 0);
+  }
+  return st;
+}
+const LIVE_MODELS = ["MC3.0", "MC0.5"];
+function isCompact(model) {
+  return !!model && model.includes("MC0.5");
+}
 function merge(base, extra) {
   const b = base;
   for (const [k, v] of Object.entries(extra)) {
@@ -219,7 +359,7 @@ function merge(base, extra) {
   base.problems = [.../* @__PURE__ */ new Set([...base.problems, ...extra.problems])];
   return base;
 }
-function decodeStatus(hexCommand, extraInfo) {
+function decodeStatus(hexCommand, extraInfo, model) {
   let st = newStatus();
   if (extraInfo) {
     try {
@@ -230,14 +370,35 @@ function decodeStatus(hexCommand, extraInfo) {
   }
   if (hexCommand) {
     const raw = hexCommand.trim();
-    if (raw.startsWith("{") || raw.slice(0, 4).toLowerCase() === "5aa5") {
-      st.problems.push("hexCommand: TLV frame (MC0.5/Compact) not supported yet");
-    } else {
-      try {
+    const main = extractMain(raw);
+    try {
+      if (main) {
+        const tlv = decodeTlv(main);
+        if (isCompact(model)) {
+          if (tlv.commandType !== void 0) {
+            st.commandType = tlv.commandType;
+          }
+          if (tlv.speed !== void 0) {
+            st.speed = tlv.speed;
+            st.speedRaw = tlv.speedRaw;
+          }
+          for (const k of ["remainingSeconds", "totalSeconds", "elapsedSeconds", "isCountdown"]) {
+            if (tlv[k] !== void 0) {
+              st[k] = tlv[k];
+            }
+          }
+        } else if (tlv.speedRaw !== void 0) {
+          tlv.speed = tlv.speedRaw / 2;
+        }
+        delete tlv.tlvStateRaw;
+        st = merge(st, tlv);
+      } else if (raw.startsWith("{") || raw.slice(0, 4).toLowerCase() === "5aa5") {
+        st.problems.push("hexCommand: no TLV main frame");
+      } else {
         st = merge(st, decodeMc3(raw));
-      } catch (err) {
-        st.problems.push(`hexCommand: ${err.message}`);
       }
+    } catch (err) {
+      st.problems.push(`hexCommand: ${err.message}`);
     }
   }
   if (!st.sources.length) {
@@ -262,13 +423,20 @@ function formatDuration(seconds) {
   APP_COOK_MODE,
   DEVICE_MODE,
   DONE_STATES,
+  LIVE_MODELS,
   MC3_FRAME_MIN_LEN,
   McStatusError,
   RUNNING_STATES,
+  TLV_MODE,
+  TLV_STATE,
   decodeExtraInfo,
   decodeMc3,
   decodeStatus,
   decodeTargetTemp,
-  formatDuration
+  decodeTlv,
+  extractMain,
+  formatDuration,
+  isCompact,
+  parseTlv
 });
 //# sourceMappingURL=status.js.map

@@ -12,10 +12,16 @@
 
 ## monsieur-cuisine adapter for ioBroker
 
-Reads the live status of a **Lidl Monsieur Cuisine Smart** (model MC3.0) from the
-manufacturer cloud (Tecpal) and provides it as ioBroker states: state (running,
-paused, done …), remaining time, temperature, speed and – when cooking a guided
-recipe – the current recipe step including its text.
+Reads the live status of a **Lidl Monsieur Cuisine Smart** (model MC3.0) and
+**Monsieur Cuisine Compact** (MC0.5) from the manufacturer cloud (Tecpal) and
+provides it as ioBroker states: state (running, paused, done …), remaining time,
+temperature, speed and – when cooking a guided recipe – the current recipe step
+including its text. Several appliances in one account get one folder each.
+
+| Model | Status |
+|---|---|
+| Smart (MC3.0) | tested by the author |
+| Compact (MC0.5) | **not tested by the author** – feedback welcome; guided recipes on the Compact are untested, "finished" is derived (see below) |
 
 The adapter only **reads**. It never controls the device.
 
@@ -30,7 +36,9 @@ The cloud protocol (login, encryption, live stream, status decoding, recipe
 steps) was worked out by **MrVain74** in the Home Assistant integration
 [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine)
 (MIT License, Copyright (c) 2026 MrVain74). This adapter is a TypeScript port of
-that logic. Thank you!
+that logic. Support for the Compact (MC0.5) and several appliances per account is
+based on the proposal of **giuseppe-falco** in
+[ha-monsieur-cuisine PR 7](https://github.com/MrVain74/ha-monsieur-cuisine/pull/7). Thank you!
 
 ### Login
 
@@ -67,26 +75,42 @@ After that the adapter keeps the session alive on its own. If this ever fails,
 
 ### States
 
+Account:
+
 | State | Meaning |
 |---|---|
 | `info.connection` | Live stream to the cloud is connected |
 | `info.loginRequired` | A new Lidl login is required |
-| `device.online` | The device reports itself online |
-| `device.model`, `device.name` | Model and name reported by the cloud |
-| `status.state` | prepare / pause / running / done / stop / … |
-| `status.running` | Device is cooking right now |
-| `status.finished` | Becomes `true` when the device reports *done*, `false` on the next start |
-| `status.mode` | Operating mode |
-| `status.targetTemperature` | Target temperature in °C |
-| `status.speed`, `status.direction` | Speed and direction |
-| `status.remainingTime`, `status.elapsedTime`, `status.totalTime` | Times in seconds |
-| `status.remainingTimeText` | Remaining time as mm:ss |
-| `status.preheat`, `status.scaleActive`, `status.turbo` | Flags |
-| `status.lastUpdate` | Time of the last message |
-| `recipe.*` | Recipe id, name, image, serving size, step number, total steps, step text and name |
+
+Per appliance below a device folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`
+(model plus a short code derived from the device id; it never changes and does
+not contain the serial number). The folder name shows the name you gave the
+appliance in the app.
+
+| State | Meaning |
+|---|---|
+| `<device>.info.online` | The device reports itself online |
+| `<device>.info.model`, `<device>.info.name` | Model and name reported by the cloud |
+| `<device>.status.state` | prepare / pause / running / done / stop / … |
+| `<device>.status.running` | Device is cooking right now |
+| `<device>.status.finished` | Becomes `true` when the device reports *done*, `false` on the next start |
+| `<device>.status.stepFinished` | A recipe step is finished |
+| `<device>.status.mode` | Operating mode (incl. `clean` for the cleaning program) |
+| `<device>.status.targetTemperature` | Target temperature in °C |
+| `<device>.status.speed`, `<device>.status.direction` | Speed and direction |
+| `<device>.status.remainingTime`, `.elapsedTime`, `.totalTime` | Times in seconds |
+| `<device>.status.remainingTimeText` | Remaining time as mm:ss |
+| `<device>.status.preheat`, `.scaleActive`, `.turbo` | Flags |
+| `<device>.status.lastUpdate` | Time of the last message |
+| `<device>.recipe.*` | Recipe id, name, image, serving size, step number, total steps, step text and name |
 
 The device does **not** report the actual temperature, weight, lid state or
-error codes.
+error codes (Smart).
+
+**Compact:** it does not report "done". When it switches from running back to
+prepare and the countdown was at most 15 s from zero, `finished` becomes `true`;
+otherwise it is treated as stopped. What the Compact reports when stopped by hand
+is not confirmed yet – feedback welcome.
 
 ### Own recipes
 The adapter can create your own recipes in your Monsieur Cuisine account, with machine
@@ -107,7 +131,7 @@ category and status. Write format adopted from
 [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine).
 
 ### Help to support your model
-Only the Monsieur Cuisine smart (MC3.0) is decoded so far. Owners of other models can help
+The Smart (MC3.0) and – untested – the Compact (MC0.5) are decoded so far. Owners of other models can help
 without any technical knowledge: in the adapter settings click **Start diagnosis**, do the
 step shown on the appliance (water only, about 10 minutes) and click **Step done – next**
 after each step. At the end **Download diagnosis** opens a page to save the file and to
@@ -120,6 +144,9 @@ number, device name and tokens are removed. The adapter never sends anything on 
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (Christian Hofmann) **Breaking:** states are now below a device folder per appliance (`<device>.info.*`, `<device>.status.*`, `<device>.recipe.*`, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3.status.state`). The names below `status` and `recipe` are unchanged; `device.online/model/name` became `<device>.info.online/model/name`. The old folders `device`, `status` and `recipe` are removed automatically after the new ones were created. Please adjust scripts and visualisations.
+* (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status from the TLV frame (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
+* (Christian Hofmann) several appliances per account
 * (Christian Hofmann) bookmark helper: button "Copy address" with a clear "✓ Copied" message. Drag the bookmark **MC-Code holen** into the bookmarks bar again to get it.
 
 ### 0.1.1 (2026-12-06)
@@ -139,7 +166,8 @@ MIT License
 Copyright (c) 2026 Christian Hofmann <ChangNoi79@users.noreply.github.com>
 
 Parts of this software are ported from [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine),
-Copyright (c) 2026 MrVain74, MIT License.
+Copyright (c) 2026 MrVain74, MIT License. Compact (MC0.5) and multi-device support based on a
+contribution by giuseppe-falco ([PR 7](https://github.com/MrVain74/ha-monsieur-cuisine/pull/7)), MIT License.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

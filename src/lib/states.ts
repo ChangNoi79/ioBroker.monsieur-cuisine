@@ -32,11 +32,12 @@ const st = (
     common: { name: { en, de }, type, role, read: true, write: false, ...extra },
 });
 
-export const STATE_DEFS: StateDef[] = [
-    ch('device', 'Device', 'Gerät'),
-    st('device.online', 'boolean', 'indicator.reachable', 'Device online', 'Gerät online', { def: false }),
-    st('device.model', 'string', 'info.model', 'Model', 'Modell'),
-    st('device.name', 'string', 'info.name', 'Name', 'Name'),
+/** States below each device object `<device>.` (ids relative to it). */
+export const DEVICE_STATE_DEFS: StateDef[] = [
+    ch('info', 'Device information', 'Geräteinformation'),
+    st('info.online', 'boolean', 'indicator.reachable', 'Device online', 'Gerät online', { def: false }),
+    st('info.model', 'string', 'info.model', 'Model', 'Modell'),
+    st('info.name', 'string', 'info.name', 'Name', 'Name'),
 
     ch('status', 'Status', 'Status'),
     st(
@@ -89,7 +90,29 @@ export const STATE_DEFS: StateDef[] = [
     st('recipe.totalSteps', 'number', 'value', 'Number of steps', 'Anzahl Schritte'),
     st('recipe.stepText', 'string', 'text', 'Step text', 'Schritttext'),
     st('recipe.stepName', 'string', 'text', 'Step title', 'Schritttitel'),
+];
 
+/** Account-wide states (info.* comes from io-package instanceObjects). */
+export const ACCOUNT_STATE_DEFS: StateDef[] = [
     ch('debug', 'Debug', 'Fehlersuche'),
     st('debug.lastFrame', 'json', 'json', 'Last raw message', 'Letzte Rohmeldung'),
 ];
+
+/** Folders of 0.1.x (one device, no device object) – removed after the switch to device objects. */
+export const LEGACY_CHANNELS = ['device', 'status', 'recipe'];
+
+const MODEL_NAMES: Record<string, string> = { 'MC3.0': 'Smart', 'MC0.5': 'Compact' };
+
+/**
+ * Display name of a device: its own name, else "Monsieur Cuisine Smart/Compact/<model>".
+ *
+ * @param model deviceModel
+ * @param customName name given in the app
+ */
+export function deviceDisplayName(model: string, customName?: string): string {
+    if (customName && customName.trim()) {
+        return customName.trim();
+    }
+    const known = Object.keys(MODEL_NAMES).find(m => model.includes(m));
+    return `Monsieur Cuisine ${known ? MODEL_NAMES[known] : model || ''}`.trim();
+}
