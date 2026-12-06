@@ -26,6 +26,8 @@ including its text. Several appliances in one account get one folder each.
 Appliance and manufacturer: [Monsieur Cuisine by Lidl](https://www.monsieur-cuisine.com)
 (Smart: [product page](https://www.monsieur-cuisine.com/de/geraete/monsieur-cuisine-smart)).
 
+Requirements: Node.js 22 or newer, js-controller 6.0.11 or newer, admin 7.0.23 or newer.
+
 The adapter never controls the appliance. Besides reading the status it can only save
 your own recipes to your Monsieur Cuisine account (see [Own recipes](#own-recipes)).
 
