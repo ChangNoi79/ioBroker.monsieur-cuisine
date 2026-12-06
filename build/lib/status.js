@@ -43,7 +43,9 @@ const APP_COOK_MODE = {
   4: "steam",
   5: "roast",
   6: "knead",
-  17: "scale"
+  17: "scale",
+  /** cleaning program (seen live on MC3.0, 2026-12-06) */
+  122: "clean"
 };
 const DEVICE_MODE = {
   0: "off",
@@ -52,6 +54,7 @@ const DEVICE_MODE = {
   4: "roast",
   5: "knead",
   6: "keep_warm",
+  7: "clean",
   8: "cook",
   9: "sous_vide",
   16: "defrost",

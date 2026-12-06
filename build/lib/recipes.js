@@ -81,8 +81,16 @@ class RecipeClient {
     return turn;
   }
   async request(id) {
-    const data = await this.call("GET", `api/v2/recipes/${encodeURIComponent(String(id))}`, `Recipe ${id}`);
-    const recipe = data == null ? void 0 : data.recipe;
+    let recipe;
+    try {
+      const data = await this.call("GET", `api/v2/recipes/${encodeURIComponent(String(id))}`, `Recipe ${id}`);
+      recipe = data == null ? void 0 : data.recipe;
+    } catch (err) {
+      if (!(err instanceof import_auth.McNetworkError) || err.status !== 409) {
+        throw err;
+      }
+      recipe = await this.getOwnRecipe(id);
+    }
     if (!recipe || typeof recipe !== "object") {
       throw new import_auth.McNetworkError(`Recipe ${id}: no recipe in answer`);
     }

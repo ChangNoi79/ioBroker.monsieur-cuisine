@@ -20,15 +20,15 @@
         "titleLang": {
             "en": "Monsieur Cuisine",
             "de": "Monsieur Cuisine",
-            "ru": "Месье Кухня",
-            "pt": "Monsieur Cozinha",
-            "nl": "Mijnheer Keuken",
+            "ru": "Monsieur Cuisine",
+            "pt": "Monsieur Cuisine",
+            "nl": "Monsieur Cuisine",
             "fr": "Monsieur Cuisine",
-            "it": "Signor Cucina",
-            "es": "Señor cocina",
-            "pl": "Panie Kuchni",
+            "it": "Monsieur Cuisine",
+            "es": "Monsieur Cuisine",
+            "pl": "Monsieur Cuisine",
             "uk": "Monsieur Cuisine",
-            "zh-cn": "美食先生"
+            "zh-cn": "Monsieur Cuisine"
         },
         "desc": {
             "en": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) via the Tecpal cloud",

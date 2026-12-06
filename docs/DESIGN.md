@@ -13,7 +13,7 @@ Der Adapter macht **keine** Ansagen und verschickt **kein** WhatsApp. Das übern
 - Name: `monsieur-cuisine`, Repo **ChangNoi79/ioBroker.monsieur-cuisine**, zuerst **privat**.
 - Autor: `Christian Hofmann <ChangNoi79@users.noreply.github.com>`. Die private E-Mail-Adresse nirgends eintragen.
 - Lizenz MIT. Die Logik wird von **MrVain74/ha-monsieur-cuisine** portiert (MIT, Copyright 2026 MrVain74). Im README und in der LICENSE/NOTICE nennen. Später MrVain74 per Issue Bescheid geben (nur mit Christians Freigabe).
-- Entwicklung auf der Dev-VM (`~/projects/ioBroker.monsieur-cuisine`), Test mit `dev-server`. Danach Installation auf dem echten ioBroker (`christian@192.168.178.59`) per GitHub-URL.
+- Entwicklung mit `dev-server`, danach Installation auf dem eigenen ioBroker per GitHub-URL bzw. npm.
 - Vorschlag: TypeScript, Gerüst mit `npx @iobroker/create-adapter` (jsonConfig-Admin, Tests, GitHub-Actions, ESLint, Release-Script). Abweichen nur mit Begründung.
 
 ## Referenz-Quellcode

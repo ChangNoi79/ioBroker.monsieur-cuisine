@@ -387,7 +387,7 @@ class MonsieurCuisine extends utils.Adapter {
     if (state && state !== this.lastState) {
       if (import_status.DONE_STATES.has(state)) {
         await this.set("status.finished", true);
-      } else if (import_status.RUNNING_STATES.has(state) || state === "prepare") {
+      } else if (import_status.RUNNING_STATES.has(state)) {
         await this.set("status.finished", false);
       }
       if (state === "step_done") {
