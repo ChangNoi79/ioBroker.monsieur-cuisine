@@ -118,6 +118,9 @@ number, device name and tokens are removed. The adapter never sends anything on 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.1 (2026-12-06)
+* (Christian Hofmann) republished release of 0.1.0 without code changes
+
 ### 0.1.0 (2026-12-06)
 * (Christian Hofmann) initial release
 * (Christian Hofmann) live status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)

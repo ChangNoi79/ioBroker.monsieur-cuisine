@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "monsieur-cuisine",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
+      "0.1.1": {
+        "en": "Republished release of 0.1.0 without code changes",
+        "de": "Erneute Veröffentlichung von 0.1.0 ohne Codeänderungen",
+        "ru": "Republished release of 0.1.0 without code changes",
+        "pt": "Republished release of 0.1.0 without code changes",
+        "nl": "Republished release of 0.1.0 without code changes",
+        "fr": "Republished release of 0.1.0 without code changes",
+        "it": "Republished release of 0.1.0 without code changes",
+        "es": "Republished release of 0.1.0 without code changes",
+        "pl": "Republished release of 0.1.0 without code changes",
+        "uk": "Republished release of 0.1.0 without code changes",
+        "zh-cn": "Republished release of 0.1.0 without code changes"
+      },
       "0.1.0": {
         "en": "initial release\nlive status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)\nguided recipes: step number, step text and name, also for own recipes\nLidl login with the bookmark helper \"MC-Code holen\"\ncreate and update own recipes from scripts (sendTo)\nguided, anonymized diagnosis for owners of other models",
         "de": "erste Version\nLive-Status des Monsieur Cuisine Smart (MC3.0): Status, Restzeit, Temperatur, Tempo, Modus (inkl. Reinigungsprogramm)\nAnleitungen: Schrittnummer, Text und Name, auch für eigene Rezepte\nLidl-Login mit dem Bookmark-Helfer „MC-Code“\neigene Rezepte aus Skripten erstellen (SendTo)\nAnonyme Diagnose für Besitzer anderer Modelle",
