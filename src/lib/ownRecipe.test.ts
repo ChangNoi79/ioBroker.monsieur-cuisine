@@ -127,6 +127,20 @@ describe('own recipe upload (RecipeClient)', () => {
         expect(JSON.parse(calls[0].init.body as string).title).to.equal(KIRSCH.title);
     });
 
+    it('loads an own (unpublished) recipe from the own-recipes endpoint after HTTP 409', async () => {
+        const urls: string[] = [];
+        const c = make(url => {
+            urls.push(String(url));
+            if (String(url).includes('/api/v2/')) {
+                return respond(409, { code: 409, message: 'Recipe is not published' });
+            }
+            return respond(200, { code: 0, data: { id: 7, servingSizes: [{ id: 2, steps: [{ description: 'A' }] }] } });
+        });
+        const r = await c.get(7);
+        expect(r.servingSizes[0].steps[0].description).to.equal('A');
+        expect(urls[1]).to.equal('https://mc-api.tecpal.com/api/v3/auth/user/recipes/7');
+    });
+
     it('reports server errors with the reason, without token', async () => {
         const c = make(() => respond(422, { code: 1001, message: 'invalid', data: { title: 'too long' } }));
         const err = await c.createOwnRecipe({}).catch(e => e);

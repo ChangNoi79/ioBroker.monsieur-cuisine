@@ -74,12 +74,21 @@ export class RecipeClient {
     }
 
     private async request(id: number): Promise<Recipe> {
-        const data = await this.call('GET', `api/v2/recipes/${encodeURIComponent(String(id))}`, `Recipe ${id}`);
-        const recipe = data?.recipe;
+        let recipe: unknown;
+        try {
+            const data = await this.call('GET', `api/v2/recipes/${encodeURIComponent(String(id))}`, `Recipe ${id}`);
+            recipe = data?.recipe;
+        } catch (err) {
+            // own recipes ("private-publish") are not public: HTTP 409 "Recipe is not published"
+            if (!(err instanceof McNetworkError) || err.status !== 409) {
+                throw err;
+            }
+            recipe = await this.getOwnRecipe(id);
+        }
         if (!recipe || typeof recipe !== 'object') {
             throw new McNetworkError(`Recipe ${id}: no recipe in answer`);
         }
-        return recipe as Recipe;
+        return recipe;
     }
 
     /**
