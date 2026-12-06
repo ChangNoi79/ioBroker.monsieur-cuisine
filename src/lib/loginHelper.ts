@@ -121,7 +121,7 @@ export function mcRedirectAddress(code: string, state: string): string {
 export async function mcHelperMain(): Promise<void> {
     const de = (navigator.language || '').toLowerCase().startsWith('de');
     const t = (g: string, e: string): string => (de ? g : e);
-    const show = (text: string, address?: string): void => {
+    const show = (text: string, address?: string, copiedAlready = false): void => {
         document.getElementById('mc-helper-box')?.remove();
         const box = document.createElement('div');
         box.id = 'mc-helper-box';
@@ -142,7 +142,38 @@ export async function mcHelperMain(): Promise<void> {
             area.value = address;
             area.readOnly = true;
             area.setAttribute('style', 'width:100%;height:70px;margin-top:10px;font:12px monospace');
-            box.append(area);
+            const copy = document.createElement('button');
+            copy.id = 'mc-helper-copy';
+            const label = (done: boolean): void => {
+                copy.textContent = done ? t('✓ Kopiert', '✓ Copied') : t('📋 Adresse kopieren', '📋 Copy address');
+            };
+            label(copiedAlready);
+            copy.setAttribute(
+                'style',
+                'display:block;margin-top:8px;padding:10px 18px;font:bold 15px sans-serif;' +
+                    'background:#0050aa;color:#fff;border:0;border-radius:6px;cursor:pointer',
+            );
+            copy.onclick = async () => {
+                let ok = false;
+                try {
+                    await (navigator as any).clipboard.writeText(address);
+                    ok = true;
+                } catch {
+                    area.select();
+                    try {
+                        ok = document.execCommand('copy');
+                    } catch {
+                        ok = false;
+                    }
+                }
+                if (ok) {
+                    label(true);
+                } else {
+                    area.select();
+                    copy.textContent = t('Bitte Cmd/Strg + C drücken', 'Please press Cmd/Ctrl + C');
+                }
+            };
+            box.append(area, copy);
             setTimeout(() => area.select(), 0);
         }
         const close = document.createElement('button');
@@ -209,6 +240,7 @@ export async function mcHelperMain(): Promise<void> {
                   'Done. Please copy the address below (Cmd/Ctrl + C), paste it into "2. Paste redirect address" in ioBroker and click "3. Log in".',
               ),
         address,
+        copied,
     );
 }
 

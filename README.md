@@ -51,7 +51,8 @@ Login:
 2. Log in with your Lidl account (password, SMS code). Ending up on the login
    page again afterwards is normal.
 3. On the Lidl page click the bookmark **MC-Code holen**. It shows the redirect
-   address and copies it to the clipboard.
+   address and copies it to the clipboard ("✓ Copied"). The button
+   **Copy address** copies it again if needed.
 4. Paste it into **2. Paste redirect address** and click **3. Log in**.
    The address is valid for a few minutes only.
 
@@ -118,6 +119,9 @@ number, device name and tokens are removed. The adapter never sends anything on 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (Christian Hofmann) bookmark helper: button "Copy address" with a clear "✓ Copied" message. Drag the bookmark **MC-Code holen** into the bookmarks bar again to get it.
+
 ### 0.1.1 (2026-12-06)
 * (Christian Hofmann) republished release of 0.1.0 without code changes
 

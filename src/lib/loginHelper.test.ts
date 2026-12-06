@@ -108,6 +108,42 @@ describe('login helper (bookmarklet)', () => {
         expect(parseRedirect(copied)).to.deep.equal({ code: 'ABC+123/x=', state: pkce.state });
         const texts = appended[0].children.map((c: any) => c.textContent ?? c.value);
         expect(texts.join(' ')).to.contain('Adresse ist kopiert');
+        expect(texts).to.include('✓ Kopiert');
+    });
+
+    it('copy button: falls back to execCommand when the clipboard is blocked', async () => {
+        const appended: any[] = [];
+        let execCalls = 0;
+        const el = (): any => {
+            const n: any = {
+                children: [],
+                setAttribute() {},
+                append: (...c: any[]) => n.children.push(...c),
+                remove() {},
+                select() {},
+            };
+            return n;
+        };
+        vm.runInNewContext(bookmarkletSource(), {
+            URL,
+            URLSearchParams,
+            setTimeout,
+            location: new URL(loginPageUrl()),
+            navigator: { language: 'en-US', clipboard: { writeText: () => Promise.reject(new Error('denied')) } },
+            fetch: () => Promise.resolve({ text: () => Promise.resolve(FORM_POST) }),
+            document: {
+                getElementById: () => null,
+                createElement: el,
+                execCommand: () => (execCalls++, true),
+                body: { append: (n: any) => appended.push(n) },
+            },
+        });
+        await new Promise(r => setTimeout(r, 20));
+        const btn = appended[0].children.find((c: any) => typeof c.onclick === 'function' && c.id === 'mc-helper-copy');
+        expect(btn.textContent).to.equal('📋 Copy address');
+        await btn.onclick();
+        expect(execCalls).to.equal(1);
+        expect(btn.textContent).to.equal('✓ Copied');
     });
 
     it('tells the user to log in first when Lidl shows the login page', async () => {

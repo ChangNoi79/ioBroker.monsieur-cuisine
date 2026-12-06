@@ -98,7 +98,7 @@ function mcRedirectAddress(code, state) {
 async function mcHelperMain() {
   const de = (navigator.language || "").toLowerCase().startsWith("de");
   const t = (g, e) => de ? g : e;
-  const show = (text, address2) => {
+  const show = (text, address2, copiedAlready = false) => {
     var _a;
     (_a = document.getElementById("mc-helper-box")) == null ? void 0 : _a.remove();
     const box = document.createElement("div");
@@ -118,7 +118,37 @@ async function mcHelperMain() {
       area.value = address2;
       area.readOnly = true;
       area.setAttribute("style", "width:100%;height:70px;margin-top:10px;font:12px monospace");
-      box.append(area);
+      const copy = document.createElement("button");
+      copy.id = "mc-helper-copy";
+      const label = (done) => {
+        copy.textContent = done ? t("\u2713 Kopiert", "\u2713 Copied") : t("\u{1F4CB} Adresse kopieren", "\u{1F4CB} Copy address");
+      };
+      label(copiedAlready);
+      copy.setAttribute(
+        "style",
+        "display:block;margin-top:8px;padding:10px 18px;font:bold 15px sans-serif;background:#0050aa;color:#fff;border:0;border-radius:6px;cursor:pointer"
+      );
+      copy.onclick = async () => {
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(address2);
+          ok = true;
+        } catch {
+          area.select();
+          try {
+            ok = document.execCommand("copy");
+          } catch {
+            ok = false;
+          }
+        }
+        if (ok) {
+          label(true);
+        } else {
+          area.select();
+          copy.textContent = t("Bitte Cmd/Strg + C dr\xFCcken", "Please press Cmd/Ctrl + C");
+        }
+      };
+      box.append(area, copy);
       setTimeout(() => area.select(), 0);
     }
     const close = document.createElement("button");
@@ -180,7 +210,8 @@ async function mcHelperMain() {
       "Fertig. Bitte die Adresse unten kopieren (Cmd/Strg + C), in ioBroker ins Feld \u201E2. Weiterleitungs-Adresse einf\xFCgen\u201C einf\xFCgen und \u201E3. Anmelden\u201C klicken.",
       'Done. Please copy the address below (Cmd/Ctrl + C), paste it into "2. Paste redirect address" in ioBroker and click "3. Log in".'
     ),
-    address
+    address,
+    copied
   );
 }
 function bookmarkletSource() {
