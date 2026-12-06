@@ -148,6 +148,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
 * (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status from the TLV frame (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
 * (Christian Hofmann) several appliances per account
 * (Christian Hofmann) bookmark helper: button "Copy address" with a clear "✓ Copied" message. Drag the bookmark **MC-Code holen** into the bookmarks bar again to get it.
+* (Christian Hofmann) fix: `status.elapsedTime` during a countdown showed the remaining time (the Smart sends both with the same value); it is now total minus remaining time
 
 ### 0.1.1 (2026-12-06)
 * (Christian Hofmann) republished release of 0.1.0 without code changes

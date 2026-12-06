@@ -330,6 +330,20 @@ describe('extraInfo', () => {
         expect([st.remainingSeconds, st.totalSeconds, st.elapsedSeconds]).to.deep.equal([202, 332, 130]);
     });
 
+    it('countdown: runningTime equal to remainingTime (real Smart frame) is ignored for the elapsed time', () => {
+        const st = decodeExtraInfo(
+            JSON.stringify({
+                command: 1,
+                commandType: 'RUNNING',
+                isUpwardTimer: false,
+                remainingTime: 215239,
+                runningTime: 215239,
+                totalTime: 360000,
+            }),
+        );
+        expect([st.remainingSeconds, st.totalSeconds, st.elapsedSeconds]).to.deep.equal([215, 360, 145]);
+    });
+
     it('rejects garbage', () => {
         for (const bad of ['', 'kein json', '[1,2]']) {
             expect(() => decodeExtraInfo(bad)).to.throw(McStatusError);

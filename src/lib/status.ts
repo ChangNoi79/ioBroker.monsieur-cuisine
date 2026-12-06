@@ -212,8 +212,14 @@ export function decodeExtraInfo(extraInfo: string): LiveStatus {
             st[target] = Math.floor(v / 1000);
         }
     }
-    if (st.elapsedSeconds === undefined && st.totalSeconds !== undefined && st.remainingSeconds !== undefined) {
-        st.elapsedSeconds = Math.max(st.totalSeconds - st.remainingSeconds, 0);
+    // The Smart sends runningTime = remainingTime while counting down (seen live 06.12.2026),
+    // so for a countdown the elapsed time is always total minus remaining.
+    const countdownWithTotal = st.isCountdown === true && !!st.totalSeconds && st.remainingSeconds !== undefined;
+    if (
+        countdownWithTotal ||
+        (st.elapsedSeconds === undefined && st.totalSeconds !== undefined && st.remainingSeconds !== undefined)
+    ) {
+        st.elapsedSeconds = Math.max(st.totalSeconds! - st.remainingSeconds!, 0);
     }
     if (isInt(o.command) && o.command !== 1) {
         st.problems.push(`extraInfo command=${o.command} (app only evaluates 1)`);
