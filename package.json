@@ -1,7 +1,7 @@
 {
   "name": "iobroker.monsieur-cuisine",
   "version": "0.1.1",
-  "description": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) via the Tecpal cloud",
+  "description": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) and Compact (MC0.5) via the Tecpal cloud",
   "author": {
     "name": "Christian Hofmann",
     "email": "ChangNoi79@users.noreply.github.com"
@@ -10,6 +10,7 @@
   "homepage": "https://github.com/ChangNoi79/ioBroker.monsieur-cuisine",
   "license": "MIT",
   "keywords": [
+    "ioBroker",
     "monsieur cuisine",
     "lidl",
     "tecpal",

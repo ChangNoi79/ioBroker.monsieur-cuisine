@@ -23,7 +23,11 @@ including its text. Several appliances in one account get one folder each.
 | Smart (MC3.0) | tested by the author |
 | Compact (MC0.5) | **not tested by the author** – feedback welcome; guided recipes on the Compact are untested, "finished" is derived (see below) |
 
-The adapter only **reads**. It never controls the device.
+Appliance and manufacturer: [Monsieur Cuisine by Lidl](https://www.monsieur-cuisine.com)
+(Smart: [product page](https://www.monsieur-cuisine.com/de/geraete/monsieur-cuisine-smart)).
+
+The adapter never controls the appliance. Besides reading the status it can only save
+your own recipes to your Monsieur Cuisine account (see [Own recipes](#own-recipes)).
 
 > **Disclaimer:** This is an unofficial project. It is not affiliated with,
 > endorsed by or connected to Lidl, Tecpal or the Monsieur Cuisine brand. The
@@ -144,11 +148,12 @@ number, device name and tokens are removed. The adapter never sends anything on 
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-* (Christian Hofmann) **Breaking:** states are now below a device folder per appliance (`<device>.info.*`, `<device>.status.*`, `<device>.recipe.*`, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3.status.state`). The names below `status` and `recipe` are unchanged; `device.online/model/name` became `<device>.info.online/model/name`. The old folders `device`, `status` and `recipe` are removed automatically after the new ones were created. Please adjust scripts and visualisations.
-* (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status from the TLV frame (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
+* (Christian Hofmann) **Breaking – changed states:** every appliance now has its own folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`. Old → new: `status.*` → `<device>.status.*`, `recipe.*` → `<device>.recipe.*`, `device.online/model/name` → `<device>.info.online/model/name`. The names below `status` and `recipe` are unchanged. `info.connection`, `info.loginRequired` and `debug.lastFrame` stay where they are. The old folders `device`, `status` and `recipe` are removed automatically. **Please adjust scripts, Blockly and visualisations.**
+* (Christian Hofmann) **Bookmark "MC-Code holen":** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.
+* (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
 * (Christian Hofmann) several appliances per account
-* (Christian Hofmann) bookmark helper: button "Copy address" with a clear "✓ Copied" message. Drag the bookmark **MC-Code holen** into the bookmarks bar again to get it.
-* (Christian Hofmann) fix: `status.elapsedTime` during a countdown showed the remaining time (the Smart sends both with the same value); it is now total minus remaining time
+* (Christian Hofmann) fix: `status.elapsedTime` showed the remaining time during a countdown
+* (Christian Hofmann) the device name shows the model ("Monsieur Cuisine Smart") instead of the factory name with the serial number
 
 ### 0.1.1 (2026-12-06)
 * (Christian Hofmann) republished release of 0.1.0 without code changes

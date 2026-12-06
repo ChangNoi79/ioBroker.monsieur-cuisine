@@ -15,32 +15,6 @@
         "pl": "Republished release of 0.1.0 without code changes",
         "uk": "Republished release of 0.1.0 without code changes",
         "zh-cn": "Republished release of 0.1.0 without code changes"
-      },
-      "0.1.0": {
-        "en": "initial release\nlive status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)\nguided recipes: step number, step text and name, also for own recipes\nLidl login with the bookmark helper \"MC-Code holen\"\ncreate and update own recipes from scripts (sendTo)\nguided, anonymized diagnosis for owners of other models",
-        "de": "erste Version\nLive-Status des Monsieur Cuisine Smart (MC3.0): Status, Restzeit, Temperatur, Tempo, Modus (inkl. Reinigungsprogramm)\nAnleitungen: Schrittnummer, Text und Name, auch für eigene Rezepte\nLidl-Login mit dem Bookmark-Helfer „MC-Code“\neigene Rezepte aus Skripten erstellen (SendTo)\nAnonyme Diagnose für Besitzer anderer Modelle",
-        "ru": "первоначальный релиз\nтекущее состояние Monsieur Cuisine smart (MC3.0): состояние, оставшееся время, температура, скорость, направление, режим (включая программу очистки)\nрецепты с инструкциями: номер шага, текст и название шага, а также для собственных рецептов\nВойдите в систему Lidl с помощью помощника по созданию закладок «MC-код holen»\nсоздавайте и обновляйте собственные рецепты из скриптов (SendTo)\nуправляемая анонимная диагностика для владельцев других моделей",
-        "pt": "versão inicial\nstatus ao vivo do Monsieur Cuisine smart (MC3.0): estado, tempo restante, temperatura, velocidade, direção, modo (incl. programa de limpeza)\nreceitas guiadas: número, texto e nome da etapa, também para receitas\nFaça login no Lidl com o marcador “MC-code holen”\ncrie e atualize receitas de scripts (SendTo)\ndiagnóstico guiado e anônimo para donos de outros modelos",
-        "nl": "eerste uitgave\nactuele status van de Monsieur Cuisine smart (MC3.0): status, resterende tijd, temperatuur, snelheid, richting, modus (incl. reinigingsprogramma)\nrecepten met gids: stapnummer, staptekst en naam, ook voor eigen recepten\nInloggen bij Lidl met de bladwijzerhulp „MC-code holen”\neigen recepten aanmaken en bijwerken op basis van scripts (SendTo)\nbegeleide, geanonimiseerde diagnose voor eigenaren van andere modellen",
-        "fr": "sortie initiale\nétat en direct du Monsieur Cuisine smart (MC3.0) : état, temps restant, température, vitesse, direction, mode (programme de nettoyage inclus)\nrecettes guidées : numéro, texte et nom de l'étape, y compris pour vos recettes\nConnexion Lidl à l'aide aux favoris « MC-Code Holen »\ncréer et mettre à jour vos recettes à partir de scripts (SendTo)\ndiagnostic guidé et anonyme pour les possesseurs d'autres modèles",
-        "it": "prima versione\nstato in tempo reale di Monsieur Cuisine smart (MC3.0): stato, tempo residuo, temperatura, velocità, direzione (incluso programma di pulizia)\nricette guidate: numero, testo e nome, anche per ricette proprie\nLogin Lidl con il segnalibro «MC-Code holen»\ncrea e aggiorna ricette da script (SendTo)\ndiagnosi guidata e anonima per i possessori di altri modelli",
-        "es": "versión inicial\nestado en vivo del Monsieur Cuisine smart (MC3.0): estado, tiempo restante, temperatura, velocidad, dirección, modo (incluido el programa de limpieza)\nrecetas guiadas: número, texto del paso y nombre, también para recetas propias\nInicio de sesión en Lidl con el ayudante «MC-Code holen»\ncrear y actualizar sus propias recetas a partir de guiones (SendTo)\ndiagnóstico guiado y anónimo para propietarios de otros modelos",
-        "pl": "wstępne wydanie\nstan na żywo Monsieur Cuisine smart (MC3.0): stan, pozostały czas, temperatura, prędkość, kierunek, tryb (włącznie z programem czyszczenia)\nprzepisy z przewodnikiem: numer kroku, tekst kroku i nazwa, również dla własnych przepisów\nLogowanie Lidl za pomocą pomocnika zakładek „MC-Code holen”\ntworzenie i aktualizowanie własnych receptur ze skryptów (SendTo)\nkierowana, anonimizowana diagnoza dla właścicieli innych modeli",
-        "uk": "первинний випуск\nживий статус Monsieur Cuisine smart (MC3.0): стан, час, що залишився, температура, швидкість, напрямок, режим (включаючи програму очищення)\nкеровані рецепти: номер кроку, текст кроку та назва, також для власних рецептів\nВхід в Lidl за допомогою помічника закладок «MC-code holen»\nстворювати і оновлювати власні рецепти зі скриптів (SendTo)\nкерована, анонімна діагностика для власників інших моделей",
-        "zh-cn": "初始版本\nMonsieur Cuisine smart (MC3.0) 的实时状态：状态、剩余时间、温度、速度、方向、模式（包括清洁程序）\n指导性食谱：步骤编号、步骤文本和名称，也适用于自己的食谱\n使用书签助手 “mc-code holen” 登录 Lidl\n通过脚本创建和更新自己的食谱 (sendTo)\n为其他模型的所有者提供指导性匿名诊断"
-      },
-      "0.0.1": {
-        "en": "initial release",
-        "de": "Erstveröffentlichung",
-        "ru": "Начальная версия",
-        "pt": "lançamento inicial",
-        "nl": "Eerste uitgave",
-        "fr": "Première version",
-        "it": "Versione iniziale",
-        "es": "Versión inicial",
-        "pl": "Pierwsze wydanie",
-        "uk": "Початкова версія",
-        "zh-cn": "首次出版"
       }
     },
     "titleLang": {
