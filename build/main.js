@@ -45,6 +45,7 @@ class MonsieurCuisine extends utils.Adapter {
   /** per device id */
   devices = /* @__PURE__ */ new Map();
   legacyChecked = false;
+  applyQueue = Promise.resolve();
   foreignModels = /* @__PURE__ */ new Set();
   loginBusy = false;
   german = true;
@@ -402,10 +403,10 @@ class MonsieurCuisine extends utils.Adapter {
         (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0, msg.deviceModel)
       );
     }
-    void this.applyMessage(msg).catch((err) => this.log.warn(`Could not update states: ${err.message}`));
+    this.applyQueue = this.applyQueue.then(() => this.applyMessage(msg)).catch((err) => this.log.warn(`Could not update states: ${err.message}`));
   }
   async applyMessage(msg) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const model = msg.deviceModel || "";
     if (model && !import_status.LIVE_MODELS.some((m) => model.includes(m))) {
       if (!this.foreignModels.has(model)) {
@@ -419,6 +420,11 @@ class MonsieurCuisine extends utils.Adapter {
     const ctx = await this.deviceFor(msg);
     const p = (id) => `${ctx.key}.${id}`;
     const online = (0, import_grpc.isConnected)(msg);
+    const st = msg.extraInfo || msg.hexCommand ? (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0, model) : void 0;
+    if (st && (0, import_devices.isStale)(ctx, st)) {
+      this.log.debug(`Late message dropped (${ctx.key}): ${(_a = st.commandType) != null ? _a : "?"} after ${ctx.lastState}`);
+      return;
+    }
     await this.set(p("info.online"), online);
     if (msg.deviceModel) {
       await this.set(p("info.model"), msg.deviceModel);
@@ -427,17 +433,20 @@ class MonsieurCuisine extends utils.Adapter {
       await this.set(p("info.name"), (0, import_states.deviceDisplayName)(ctx.model, msg.deviceCustomName, msg.deviceId));
     }
     await this.set(p("status.lastUpdate"), Date.now());
-    if (!msg.extraInfo && !msg.hexCommand) {
+    if (!st) {
       if (!online) {
         await this.set(p("status.running"), false);
+        await this.set(p("status.state"), "");
+        await this.set(p("status.remainingTime"), 0);
+        await this.set(p("status.remainingTimeText"), (0, import_status.formatDuration)(0));
+        ctx.lastDeviceTime = void 0;
       }
       return;
     }
-    const st = (0, import_status.decodeStatus)(msg.hexCommand || void 0, msg.extraInfo || void 0, model);
     if (st.problems.length) {
       this.log.debug(`Decoding notes (${ctx.key}): ${st.problems.join("; ")}`);
     }
-    const state = (_a = st.commandType) != null ? _a : "";
+    const state = (_b = st.commandType) != null ? _b : "";
     const flags = (0, import_devices.updateFlags)(ctx, st);
     await this.set(p("status.state"), state);
     await this.set(p("status.running"), online && import_status.RUNNING_STATES.has(state));
@@ -447,7 +456,7 @@ class MonsieurCuisine extends utils.Adapter {
     if (flags.stepFinished !== void 0) {
       await this.set(p("status.stepFinished"), flags.stepFinished);
     }
-    await this.set(p("status.mode"), (_b = st.deviceMode) != null ? _b : st.cookMode);
+    await this.set(p("status.mode"), (_c = st.deviceMode) != null ? _c : st.cookMode);
     await this.set(p("status.targetTemperature"), st.targetTemp);
     await this.set(p("status.speed"), st.speed);
     await this.set(p("status.direction"), st.direction);
@@ -459,9 +468,9 @@ class MonsieurCuisine extends utils.Adapter {
     await this.set(p("status.preheat"), st.isPreheat);
     await this.set(
       p("status.scaleActive"),
-      (_c = st.scaleActive) != null ? _c : st.cookMode === "scale" || st.deviceMode === "scale"
+      (_d = st.scaleActive) != null ? _d : st.cookMode === "scale" || st.deviceMode === "scale"
     );
-    await this.set(p("status.turbo"), (_d = st.turboActive) != null ? _d : st.cookMode === "turbo");
+    await this.set(p("status.turbo"), (_e = st.turboActive) != null ? _e : st.cookMode === "turbo");
     await this.set(p("recipe.id"), st.recipeId);
     await this.set(p("recipe.name"), st.recipeName);
     await this.set(p("recipe.image"), st.recipeImage);

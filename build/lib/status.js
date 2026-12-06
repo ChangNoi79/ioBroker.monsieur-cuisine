@@ -190,6 +190,9 @@ function decodeExtraInfo(extraInfo) {
   if (countdownWithTotal || st.elapsedSeconds === void 0 && st.totalSeconds !== void 0 && st.remainingSeconds !== void 0) {
     st.elapsedSeconds = Math.max(st.totalSeconds - st.remainingSeconds, 0);
   }
+  if (isNum(o.timeStamp) && o.timeStamp > 0) {
+    st.deviceTime = o.timeStamp;
+  }
   if (isInt(o.command) && o.command !== 1) {
     st.problems.push(`extraInfo command=${o.command} (app only evaluates 1)`);
   }

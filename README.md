@@ -153,6 +153,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
 * (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
 * (Christian Hofmann) several appliances per account
 * (Christian Hofmann) fix: `status.elapsedTime` showed the remaining time during a countdown
+* (Christian Hofmann) fix: a late "running" message right after "done" could set the state back to running (`finished` false). Older messages are now dropped (device time in the message), messages are processed strictly in order, and when the appliance goes offline `state` and `remainingTime` are reset as well
 * (Christian Hofmann) the device name shows the model ("Monsieur Cuisine Smart") instead of the factory name with the serial number
 
 ### 0.1.1 (2026-12-06)

@@ -47,6 +47,8 @@ export interface LiveStatus {
     servingSizeId?: number;
     stepIndex?: number;
     totalStepIndex?: number;
+    /** extraInfo.timeStamp: device time of the message in ms (to drop late, older messages) */
+    deviceTime?: number;
     /** which sources contributed */
     sources: string[];
     /** problems noticed while decoding (for the debug log) */
@@ -220,6 +222,9 @@ export function decodeExtraInfo(extraInfo: string): LiveStatus {
         (st.elapsedSeconds === undefined && st.totalSeconds !== undefined && st.remainingSeconds !== undefined)
     ) {
         st.elapsedSeconds = Math.max(st.totalSeconds! - st.remainingSeconds!, 0);
+    }
+    if (isNum(o.timeStamp) && o.timeStamp > 0) {
+        st.deviceTime = o.timeStamp;
     }
     if (isInt(o.command) && o.command !== 1) {
         st.problems.push(`extraInfo command=${o.command} (app only evaluates 1)`);

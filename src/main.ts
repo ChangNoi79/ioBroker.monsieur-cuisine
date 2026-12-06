@@ -14,7 +14,7 @@ import { DIAG_MAX_MS, DiagnosisRecorder, diagnosisFileName } from './lib/diagnos
 import { buildRecipePayload, previewRecipe } from './lib/ownRecipe';
 import { RecipeClient } from './lib/recipes';
 import { Session, type SessionData, newSessionData } from './lib/session';
-import { type DeviceContext, deviceKey, newDeviceContext, updateFlags } from './lib/devices';
+import { type DeviceContext, deviceKey, isStale, newDeviceContext, updateFlags } from './lib/devices';
 import { LIVE_MODELS, type LiveStatus, RUNNING_STATES, decodeStatus, formatDuration } from './lib/status';
 import {
     ACCOUNT_STATE_DEFS,
@@ -42,6 +42,7 @@ class MonsieurCuisine extends utils.Adapter {
     /** per device id */
     private devices = new Map<string, DeviceContext>();
     private legacyChecked = false;
+    private applyQueue: Promise<void> = Promise.resolve();
     private foreignModels = new Set<string>();
     private loginBusy = false;
     private german = true;
@@ -440,7 +441,10 @@ class MonsieurCuisine extends utils.Adapter {
                 decodeStatus(msg.hexCommand || undefined, msg.extraInfo || undefined, msg.deviceModel),
             );
         }
-        void this.applyMessage(msg).catch(err => this.log.warn(`Could not update states: ${(err as Error).message}`));
+        // one after the other: a later message must never overtake an earlier one while writing
+        this.applyQueue = this.applyQueue
+            .then(() => this.applyMessage(msg))
+            .catch(err => this.log.warn(`Could not update states: ${(err as Error).message}`));
     }
 
     private async applyMessage(msg: DeviceStatus): Promise<void> {
@@ -457,6 +461,14 @@ class MonsieurCuisine extends utils.Adapter {
         const ctx = await this.deviceFor(msg);
         const p = (id: string): string => `${ctx.key}.${id}`;
         const online = isConnected(msg);
+        const st =
+            msg.extraInfo || msg.hexCommand
+                ? decodeStatus(msg.hexCommand || undefined, msg.extraInfo || undefined, model)
+                : undefined;
+        if (st && isStale(ctx, st)) {
+            this.log.debug(`Late message dropped (${ctx.key}): ${st.commandType ?? '?'} after ${ctx.lastState}`);
+            return;
+        }
         await this.set(p('info.online'), online);
         if (msg.deviceModel) {
             await this.set(p('info.model'), msg.deviceModel);
@@ -467,14 +479,18 @@ class MonsieurCuisine extends utils.Adapter {
         }
         await this.set(p('status.lastUpdate'), Date.now());
 
-        if (!msg.extraInfo && !msg.hexCommand) {
+        if (!st) {
             if (!online) {
+                // offline: nothing runs any more; finished keeps its value
                 await this.set(p('status.running'), false);
+                await this.set(p('status.state'), '');
+                await this.set(p('status.remainingTime'), 0);
+                await this.set(p('status.remainingTimeText'), formatDuration(0));
+                ctx.lastDeviceTime = undefined;
             }
             return;
         }
 
-        const st = decodeStatus(msg.hexCommand || undefined, msg.extraInfo || undefined, model);
         if (st.problems.length) {
             this.log.debug(`Decoding notes (${ctx.key}): ${st.problems.join('; ')}`);
         }

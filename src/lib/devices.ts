@@ -36,6 +36,52 @@ export interface DeviceContext {
     lastStatus?: LiveStatus;
     /** last remaining time seen while running (countdown only) */
     lastRunningRemaining?: number;
+    /** newest device time (extraInfo.timeStamp) accepted so far */
+    lastDeviceTime?: number;
+    /** local time when done / recipe_done / step_done was accepted */
+    lastEndAt?: number;
+}
+
+/** A message at most this much older than the newest one is a late message; more = clock reset. */
+export const MAX_LATE_MS = 5 * 60_000;
+
+/** Without device times: a "running" this soon after an end without a new start is a late message. */
+export const LATE_RUNNING_WINDOW_MS = 30_000;
+
+/**
+ * True if a message is older than what was already shown and must be dropped, e.g. a RUNNING
+ * that arrives right after DONE (seen live: 'running, 7 s left' 60 ms after 'done').
+ * Messages with the same device time are not stale (the Compact repeats its last command).
+ * Remembers the device time of accepted messages.
+ *
+ * @param ctx device context (changed)
+ * @param st decoded status
+ * @param now local time in ms
+ */
+export function isStale(ctx: DeviceContext, st: LiveStatus, now = Date.now()): boolean {
+    if (st.deviceTime !== undefined && ctx.lastDeviceTime !== undefined) {
+        const behind = ctx.lastDeviceTime - st.deviceTime;
+        // far behind = device clock was reset (e.g. after a power cut): accept and start over
+        if (behind > 0 && behind <= MAX_LATE_MS) {
+            return true;
+        }
+        if (behind > MAX_LATE_MS) {
+            ctx.lastDeviceTime = st.deviceTime;
+            return false;
+        }
+    } else if (
+        st.commandType === 'running' &&
+        (DONE_STATES.has(ctx.lastState) || ctx.lastState === 'step_done') &&
+        ctx.lastEndAt !== undefined &&
+        now - ctx.lastEndAt < LATE_RUNNING_WINDOW_MS
+    ) {
+        // a real restart sends START first, resuming comes from pause
+        return true;
+    }
+    if (st.deviceTime !== undefined) {
+        ctx.lastDeviceTime = Math.max(st.deviceTime, ctx.lastDeviceTime ?? 0);
+    }
+    return false;
 }
 
 /**
@@ -62,8 +108,9 @@ export interface FlagChanges {
  *
  * @param ctx device context (changed)
  * @param st decoded status
+ * @param now local time in ms
  */
-export function updateFlags(ctx: DeviceContext, st: LiveStatus): FlagChanges {
+export function updateFlags(ctx: DeviceContext, st: LiveStatus, now = Date.now()): FlagChanges {
     const state = st.commandType ?? '';
     const out: FlagChanges = {};
     const compact = isCompact(ctx.model);
@@ -85,6 +132,9 @@ export function updateFlags(ctx: DeviceContext, st: LiveStatus): FlagChanges {
             out.stepFinished = true;
         } else if (RUNNING_STATES.has(state) || state === 'prepare' || DONE_STATES.has(state)) {
             out.stepFinished = false;
+        }
+        if (DONE_STATES.has(state) || state === 'step_done') {
+            ctx.lastEndAt = now;
         }
         ctx.lastState = state;
     }

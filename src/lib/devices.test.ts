@@ -1,5 +1,13 @@
 import { expect } from 'chai';
-import { COMPACT_FINISH_MAX_REMAINING_S, deviceKey, newDeviceContext, updateFlags } from './devices';
+import {
+    COMPACT_FINISH_MAX_REMAINING_S,
+    LATE_RUNNING_WINDOW_MS,
+    MAX_LATE_MS,
+    deviceKey,
+    isStale,
+    newDeviceContext,
+    updateFlags,
+} from './devices';
 import { type LiveStatus, decodeStatus } from './status';
 import { deviceDisplayName, deviceObjectName, isFactoryName } from './states';
 
@@ -150,5 +158,97 @@ describe('devices', () => {
         const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
         updateFlags(ctx, status('running', { remainingSeconds: 2, isCountdown: true }));
         expect(updateFlags(ctx, status('prepare')).finished).to.equal(undefined);
+    });
+    describe('late messages', () => {
+        /** runs a sequence like main.ts: drop stale, else update flags; returns finished per step */
+        const run = (
+            ctx: ReturnType<typeof newDeviceContext>,
+            seq: [string, number | undefined, number][],
+        ): string[] => {
+            let finished = false;
+            const shown: string[] = [];
+            for (const [state, deviceTime, now] of seq) {
+                const st = status(state, { deviceTime });
+                if (isStale(ctx, st, now)) {
+                    shown.push(`drop:${state}`);
+                    continue;
+                }
+                const f = updateFlags(ctx, st, now);
+                if (f.finished !== undefined) {
+                    finished = f.finished;
+                }
+                shown.push(`${state}:${finished}`);
+            }
+            return shown;
+        };
+
+        it('RUNNING → DONE → late RUNNING (older device time) is dropped, finished stays true', () => {
+            const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
+            expect(
+                run(ctx, [
+                    ['running', 1000, 1],
+                    ['running', 11000, 2],
+                    ['done', 18000, 3],
+                    ['running', 11000, 4], // the late one, 7 s left
+                ]),
+            ).to.deep.equal(['running:false', 'running:false', 'done:true', 'drop:running']);
+            expect(ctx.lastState).to.equal('done');
+        });
+
+        it('without device times: RUNNING right after DONE is dropped, START then RUNNING is a real restart', () => {
+            const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
+            expect(
+                run(ctx, [
+                    ['running', undefined, 0],
+                    ['done', undefined, 1000],
+                    ['running', undefined, 1060],
+                    ['start', undefined, 5000],
+                    ['running', undefined, 6000],
+                ]),
+            ).to.deep.equal(['running:false', 'done:true', 'drop:running', 'start:false', 'running:false']);
+        });
+
+        it('without device times the guard ends after the window', () => {
+            const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
+            run(ctx, [['done', undefined, 0]]);
+            expect(isStale(ctx, status('running'), LATE_RUNNING_WINDOW_MS + 1)).to.equal(false);
+        });
+
+        it('pause and resume, same program again, step_done → next step: nothing dropped', () => {
+            const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
+            const seq: [string, number, number][] = [
+                ['running', 1000, 1],
+                ['pause', 2000, 2],
+                ['running', 3000, 3],
+                ['step_done', 4000, 4],
+                ['prepare', 5000, 5],
+                ['start', 6000, 6],
+                ['running', 7000, 7],
+                ['done', 8000, 8],
+                ['start', 9000, 9],
+                ['running', 10000, 10],
+            ];
+            expect(run(ctx, seq).filter(x => x.startsWith('drop'))).to.deep.equal([]);
+        });
+
+        it('same device time again is not stale (Compact repeats its last command)', () => {
+            const ctx = newDeviceContext('MC0_5_b', 'MC0.5');
+            expect(isStale(ctx, status('running', { deviceTime: 5000 }))).to.equal(false);
+            expect(isStale(ctx, status('prepare', { deviceTime: 5000 }))).to.equal(false);
+        });
+
+        it('device clock jumps far back (reset): accepted and used from then on', () => {
+            const ctx = newDeviceContext('MC3_0_a', 'MC3.0');
+            const t = 1796557843343;
+            expect(isStale(ctx, status('running', { deviceTime: t }))).to.equal(false);
+            expect(isStale(ctx, status('prepare', { deviceTime: t - MAX_LATE_MS - 1 }))).to.equal(false);
+            expect(isStale(ctx, status('running', { deviceTime: t - MAX_LATE_MS - 2 }))).to.equal(true);
+        });
+    });
+
+    it('decodeStatus reads the device time from extraInfo', () => {
+        expect(decodeStatus(undefined, '{"commandType":"DONE","timeStamp":1796558050716}').deviceTime).to.equal(
+            1796558050716,
+        );
     });
 });

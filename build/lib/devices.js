@@ -19,7 +19,10 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var devices_exports = {};
 __export(devices_exports, {
   COMPACT_FINISH_MAX_REMAINING_S: () => COMPACT_FINISH_MAX_REMAINING_S,
+  LATE_RUNNING_WINDOW_MS: () => LATE_RUNNING_WINDOW_MS,
+  MAX_LATE_MS: () => MAX_LATE_MS,
   deviceKey: () => deviceKey,
+  isStale: () => isStale,
   newDeviceContext: () => newDeviceContext,
   updateFlags: () => updateFlags
 });
@@ -32,10 +35,31 @@ function deviceKey(model, deviceId) {
   return `${m}_${h}`;
 }
 const COMPACT_FINISH_MAX_REMAINING_S = 15;
+const MAX_LATE_MS = 5 * 6e4;
+const LATE_RUNNING_WINDOW_MS = 3e4;
+function isStale(ctx, st, now = Date.now()) {
+  var _a;
+  if (st.deviceTime !== void 0 && ctx.lastDeviceTime !== void 0) {
+    const behind = ctx.lastDeviceTime - st.deviceTime;
+    if (behind > 0 && behind <= MAX_LATE_MS) {
+      return true;
+    }
+    if (behind > MAX_LATE_MS) {
+      ctx.lastDeviceTime = st.deviceTime;
+      return false;
+    }
+  } else if (st.commandType === "running" && (import_status.DONE_STATES.has(ctx.lastState) || ctx.lastState === "step_done") && ctx.lastEndAt !== void 0 && now - ctx.lastEndAt < LATE_RUNNING_WINDOW_MS) {
+    return true;
+  }
+  if (st.deviceTime !== void 0) {
+    ctx.lastDeviceTime = Math.max(st.deviceTime, (_a = ctx.lastDeviceTime) != null ? _a : 0);
+  }
+  return false;
+}
 function newDeviceContext(key, model) {
   return { key, model, lastState: "" };
 }
-function updateFlags(ctx, st) {
+function updateFlags(ctx, st, now = Date.now()) {
   var _a;
   const state = (_a = st.commandType) != null ? _a : "";
   const out = {};
@@ -53,6 +77,9 @@ function updateFlags(ctx, st) {
     } else if (import_status.RUNNING_STATES.has(state) || state === "prepare" || import_status.DONE_STATES.has(state)) {
       out.stepFinished = false;
     }
+    if (import_status.DONE_STATES.has(state) || state === "step_done") {
+      ctx.lastEndAt = now;
+    }
     ctx.lastState = state;
   }
   if (import_status.RUNNING_STATES.has(state)) {
@@ -66,7 +93,10 @@ function updateFlags(ctx, st) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   COMPACT_FINISH_MAX_REMAINING_S,
+  LATE_RUNNING_WINDOW_MS,
+  MAX_LATE_MS,
   deviceKey,
+  isStale,
   newDeviceContext,
   updateFlags
 });
