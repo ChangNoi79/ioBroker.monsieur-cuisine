@@ -16,7 +16,13 @@ import { RecipeClient } from './lib/recipes';
 import { Session, type SessionData, newSessionData } from './lib/session';
 import { type DeviceContext, deviceKey, newDeviceContext, updateFlags } from './lib/devices';
 import { LIVE_MODELS, type LiveStatus, RUNNING_STATES, decodeStatus, formatDuration } from './lib/status';
-import { ACCOUNT_STATE_DEFS, DEVICE_STATE_DEFS, LEGACY_CHANNELS, deviceDisplayName } from './lib/states';
+import {
+    ACCOUNT_STATE_DEFS,
+    DEVICE_STATE_DEFS,
+    LEGACY_CHANNELS,
+    deviceDisplayName,
+    deviceObjectName,
+} from './lib/states';
 import { stepInfo } from './lib/steps';
 
 /** A login link is valid for this long. */
@@ -136,9 +142,12 @@ class MonsieurCuisine extends utils.Adapter {
         }
         ctx = newDeviceContext(deviceKey(msg.deviceModel, id), msg.deviceModel || '');
         this.devices.set(id, ctx);
+        const existing = await this.getObjectAsync(ctx.key).catch(() => null);
+        const display = deviceDisplayName(ctx.model, msg.deviceCustomName, id);
+        const name = existing ? deviceObjectName(existing.common?.name, display, id) : display;
         await this.extendObjectAsync(ctx.key, {
             type: 'device',
-            common: { name: deviceDisplayName(ctx.model, msg.deviceCustomName) },
+            common: name !== undefined ? { name } : {},
             native: {},
         });
         for (const def of DEVICE_STATE_DEFS) {
@@ -453,7 +462,8 @@ class MonsieurCuisine extends utils.Adapter {
             await this.set(p('info.model'), msg.deviceModel);
         }
         if (msg.deviceCustomName) {
-            await this.set(p('info.name'), msg.deviceCustomName);
+            // factory names contain the serial number: show the model name instead
+            await this.set(p('info.name'), deviceDisplayName(ctx.model, msg.deviceCustomName, msg.deviceId));
         }
         await this.set(p('status.lastUpdate'), Date.now());
 

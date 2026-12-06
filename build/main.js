@@ -128,6 +128,7 @@ class MonsieurCuisine extends utils.Adapter {
    * @param msg live message
    */
   async deviceFor(msg) {
+    var _a;
     const id = msg.deviceId || "";
     let ctx = this.devices.get(id);
     if (ctx) {
@@ -138,9 +139,12 @@ class MonsieurCuisine extends utils.Adapter {
     }
     ctx = (0, import_devices.newDeviceContext)((0, import_devices.deviceKey)(msg.deviceModel, id), msg.deviceModel || "");
     this.devices.set(id, ctx);
+    const existing = await this.getObjectAsync(ctx.key).catch(() => null);
+    const display = (0, import_states.deviceDisplayName)(ctx.model, msg.deviceCustomName, id);
+    const name = existing ? (0, import_states.deviceObjectName)((_a = existing.common) == null ? void 0 : _a.name, display, id) : display;
     await this.extendObjectAsync(ctx.key, {
       type: "device",
-      common: { name: (0, import_states.deviceDisplayName)(ctx.model, msg.deviceCustomName) },
+      common: name !== void 0 ? { name } : {},
       native: {}
     });
     for (const def of import_states.DEVICE_STATE_DEFS) {
@@ -420,7 +424,7 @@ class MonsieurCuisine extends utils.Adapter {
       await this.set(p("info.model"), msg.deviceModel);
     }
     if (msg.deviceCustomName) {
-      await this.set(p("info.name"), msg.deviceCustomName);
+      await this.set(p("info.name"), (0, import_states.deviceDisplayName)(ctx.model, msg.deviceCustomName, msg.deviceId));
     }
     await this.set(p("status.lastUpdate"), Date.now());
     if (!msg.extraInfo && !msg.hexCommand) {

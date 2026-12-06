@@ -21,7 +21,9 @@ __export(states_exports, {
   ACCOUNT_STATE_DEFS: () => ACCOUNT_STATE_DEFS,
   DEVICE_STATE_DEFS: () => DEVICE_STATE_DEFS,
   LEGACY_CHANNELS: () => LEGACY_CHANNELS,
-  deviceDisplayName: () => deviceDisplayName
+  deviceDisplayName: () => deviceDisplayName,
+  deviceObjectName: () => deviceObjectName,
+  isFactoryName: () => isFactoryName
 });
 module.exports = __toCommonJS(states_exports);
 const ch = (id, en, de) => ({ id, type: "channel", common: { name: { en, de } } });
@@ -92,18 +94,39 @@ const ACCOUNT_STATE_DEFS = [
 ];
 const LEGACY_CHANNELS = ["device", "status", "recipe"];
 const MODEL_NAMES = { "MC3.0": "Smart", "MC0.5": "Compact" };
-function deviceDisplayName(model, customName) {
-  if (customName && customName.trim()) {
+function isFactoryName(name, deviceId) {
+  const n = (name != null ? name : "").trim();
+  if (!n) {
+    return false;
+  }
+  if (deviceId && n.toLowerCase() === deviceId.trim().toLowerCase()) {
+    return true;
+  }
+  return /^MC[A-Za-z]*\d+[A-Za-z0-9]{4,}$/.test(n);
+}
+function deviceDisplayName(model, customName, deviceId) {
+  if (customName && customName.trim() && !isFactoryName(customName, deviceId)) {
     return customName.trim();
   }
   const known = Object.keys(MODEL_NAMES).find((m) => model.includes(m));
   return `Monsieur Cuisine ${known ? MODEL_NAMES[known] : model || ""}`.trim();
+}
+function deviceObjectName(current, display, deviceId) {
+  var _a, _b;
+  const text = typeof current === "string" ? current : (_b = (_a = current == null ? void 0 : current.en) != null ? _a : current == null ? void 0 : current.de) != null ? _b : "";
+  const ours = !text.trim() || isFactoryName(text, deviceId) || /^Monsieur Cuisine( |$)/.test(text);
+  if (!ours) {
+    return void 0;
+  }
+  return text === display ? void 0 : display;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   ACCOUNT_STATE_DEFS,
   DEVICE_STATE_DEFS,
   LEGACY_CHANNELS,
-  deviceDisplayName
+  deviceDisplayName,
+  deviceObjectName,
+  isFactoryName
 });
 //# sourceMappingURL=states.js.map

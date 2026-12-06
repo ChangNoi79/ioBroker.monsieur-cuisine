@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { COMPACT_FINISH_MAX_REMAINING_S, deviceKey, newDeviceContext, updateFlags } from './devices';
 import { type LiveStatus, decodeStatus } from './status';
-import { deviceDisplayName } from './states';
+import { deviceDisplayName, deviceObjectName, isFactoryName } from './states';
 
 const status = (commandType: string, extra: Partial<LiveStatus> = {}): LiveStatus => ({
     commandType,
@@ -25,6 +25,27 @@ describe('devices', () => {
         expect(deviceDisplayName('MC3.0', 'Küche')).to.equal('Küche');
         expect(deviceDisplayName('MC3.0')).to.equal('Monsieur Cuisine Smart');
         expect(deviceDisplayName('MC0.5', '  ')).to.equal('Monsieur Cuisine Compact');
+    });
+
+    it('factory names (serial number) are replaced by the model name', () => {
+        expect(isFactoryName('MCSmart301234ABCD5678')).to.equal(true);
+        expect(isFactoryName('MCCompact05XY12Z9')).to.equal(true);
+        expect(isFactoryName('dev-42', 'DEV-42')).to.equal(true);
+        expect(isFactoryName('Küche')).to.equal(false);
+        expect(isFactoryName('MC Küche 2')).to.equal(false);
+        expect(isFactoryName('')).to.equal(false);
+        expect(deviceDisplayName('MC3.0', 'MCSmart301234ABCD5678')).to.equal('Monsieur Cuisine Smart');
+        expect(deviceDisplayName('MC0.5', 'X1', 'X1')).to.equal('Monsieur Cuisine Compact');
+        expect(deviceDisplayName('MC3.0', 'Oma ihr Gerät')).to.equal('Oma ihr Gerät');
+    });
+
+    it('existing object names: fix factory names, keep names the user set in ioBroker', () => {
+        expect(deviceObjectName('MCSmart301234ABCD5678', 'Monsieur Cuisine Smart')).to.equal('Monsieur Cuisine Smart');
+        expect(deviceObjectName({ en: 'MCSmart301234ABCD5678' }, 'Küche')).to.equal('Küche');
+        expect(deviceObjectName('Monsieur Cuisine Smart', 'Küche')).to.equal('Küche');
+        expect(deviceObjectName('Monsieur Cuisine Smart', 'Monsieur Cuisine Smart')).to.equal(undefined);
+        expect(deviceObjectName('Mein Thermo-Ding', 'Monsieur Cuisine Smart')).to.equal(undefined);
+        expect(deviceObjectName('', 'Monsieur Cuisine Smart')).to.equal('Monsieur Cuisine Smart');
     });
 
     it('Smart: real sequence of 06.12.2026 (Kirschragout + cleaning) gives the same flags as 0.1', () => {

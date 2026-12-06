@@ -104,15 +104,56 @@ export const LEGACY_CHANNELS = ['device', 'status', 'recipe'];
 const MODEL_NAMES: Record<string, string> = { 'MC3.0': 'Smart', 'MC0.5': 'Compact' };
 
 /**
+ * True if a name looks like the factory name of the cloud ("MCSmart30" + digits/letters, often
+ * containing the serial number) or equals the device id – such names are not shown.
+ *
+ * @param name name from the cloud
+ * @param deviceId device id from the stream
+ */
+export function isFactoryName(name: string | undefined, deviceId?: string): boolean {
+    const n = (name ?? '').trim();
+    if (!n) {
+        return false;
+    }
+    if (deviceId && n.toLowerCase() === deviceId.trim().toLowerCase()) {
+        return true;
+    }
+    return /^MC[A-Za-z]*\d+[A-Za-z0-9]{4,}$/.test(n);
+}
+
+/**
  * Display name of a device: its own name, else "Monsieur Cuisine Smart/Compact/<model>".
+ * Factory names (see isFactoryName) are replaced by the model name.
  *
  * @param model deviceModel
  * @param customName name given in the app
+ * @param deviceId device id from the stream
  */
-export function deviceDisplayName(model: string, customName?: string): string {
-    if (customName && customName.trim()) {
+export function deviceDisplayName(model: string, customName?: string, deviceId?: string): string {
+    if (customName && customName.trim() && !isFactoryName(customName, deviceId)) {
         return customName.trim();
     }
     const known = Object.keys(MODEL_NAMES).find(m => model.includes(m));
     return `Monsieur Cuisine ${known ? MODEL_NAMES[known] : model || ''}`.trim();
+}
+
+/**
+ * Name the device object should get: the new display name, unless the current name was set by the
+ * user in ioBroker (anything that is neither empty, a factory name nor one of our model names).
+ *
+ * @param current current common.name of the object (undefined = new object)
+ * @param display display name from deviceDisplayName
+ * @param deviceId device id from the stream
+ */
+export function deviceObjectName(
+    current: ioBroker.StringOrTranslated | undefined,
+    display: string,
+    deviceId?: string,
+): string | undefined {
+    const text = typeof current === 'string' ? current : (current?.en ?? current?.de ?? '');
+    const ours = !text.trim() || isFactoryName(text, deviceId) || /^Monsieur Cuisine( |$)/.test(text);
+    if (!ours) {
+        return undefined;
+    }
+    return text === display ? undefined : display;
 }
