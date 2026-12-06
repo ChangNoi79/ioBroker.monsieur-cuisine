@@ -399,3 +399,14 @@ describe('formatDuration', () => {
         expect(formatDuration(undefined)).to.equal('');
     });
 });
+
+describe('cleaning program (live frame MC3.0)', () => {
+    it('is decoded as mode clean', () => {
+        const st = decodeStatus(
+            'AA0025024F4200B80802040000000000140000070000000000000126000000000000000000C0',
+            '{"commandType":"RUNNING","cookMode":122,"remainingTime":98000,"speed":10,"temperature":50,"totalTime":105000,"type":2}',
+        );
+        expect(st.deviceMode).to.equal('clean');
+        expect(st.cookMode).to.equal('clean');
+    });
+});

@@ -59,6 +59,8 @@ export const APP_COOK_MODE: Record<number, string> = {
     5: 'roast',
     6: 'knead',
     17: 'scale',
+    /** cleaning program (seen live on MC3.0, 2026-12-06) */
+    122: 'clean',
 };
 
 /** Operating mode in the device numbering (frame byte 19). */
@@ -69,6 +71,7 @@ export const DEVICE_MODE: Record<number, string> = {
     4: 'roast',
     5: 'knead',
     6: 'keep_warm',
+    7: 'clean',
     8: 'cook',
     9: 'sous_vide',
     16: 'defrost',
