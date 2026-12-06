@@ -186,7 +186,8 @@ function decodeExtraInfo(extraInfo) {
       st[target] = Math.floor(v / 1e3);
     }
   }
-  if (st.elapsedSeconds === void 0 && st.totalSeconds !== void 0 && st.remainingSeconds !== void 0) {
+  const countdownWithTotal = st.isCountdown === true && !!st.totalSeconds && st.remainingSeconds !== void 0;
+  if (countdownWithTotal || st.elapsedSeconds === void 0 && st.totalSeconds !== void 0 && st.remainingSeconds !== void 0) {
     st.elapsedSeconds = Math.max(st.totalSeconds - st.remainingSeconds, 0);
   }
   if (isInt(o.command) && o.command !== 1) {
