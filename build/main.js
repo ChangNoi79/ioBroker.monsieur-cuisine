@@ -139,6 +139,7 @@ class MonsieurCuisine extends utils.Adapter {
       if (!key || key.includes(".")) {
         continue;
       }
+      await this.extendDeviceStates(key);
       await this.set(`${key}.info.online`, false);
       await this.set(`${key}.info.unreach`, true);
       for (const [id, val] of Object.entries(import_states.OFFLINE_RESET)) {
@@ -146,7 +147,40 @@ class MonsieurCuisine extends utils.Adapter {
       }
     }
   }
+  /**
+   * Creates or updates all channels and states of a device.
+   *
+   * @param key id of the device object relative to the instance
+   */
+  async extendDeviceStates(key) {
+    for (const def of import_states.DEVICE_STATE_DEFS) {
+      await this.extendObjectAsync(`${key}.${def.id}`, {
+        type: def.type,
+        common: def.common,
+        native: {}
+      });
+    }
+  }
+  /**
+   * js-controller never changes the names of existing instance objects (info.*), so languages
+   * added in an update are missing there. A name set by the user (plain text) is kept.
+   */
+  async addMissingInfoNames() {
+    var _a, _b, _c, _d, _e;
+    for (const def of (_b = (_a = this.ioPack) == null ? void 0 : _a.instanceObjects) != null ? _b : []) {
+      const id = def._id.startsWith(`${this.namespace}.`) ? def._id.slice(this.namespace.length + 1) : def._id;
+      const name = (_c = def.common) == null ? void 0 : _c.name;
+      const current = (_e = (_d = await this.getObjectAsync(id)) == null ? void 0 : _d.common) == null ? void 0 : _e.name;
+      if (!name || typeof name !== "object" || !current || typeof current !== "object") {
+        continue;
+      }
+      if (Object.keys(name).some((lang) => !(lang in current))) {
+        await this.extendObjectAsync(id, { common: { name: { ...name, ...current } } });
+      }
+    }
+  }
   async createStates() {
+    await this.addMissingInfoNames();
     for (const def of import_states.ACCOUNT_STATE_DEFS) {
       if (def.id.startsWith("debug") && !this.config.debugFrames) {
         continue;
@@ -186,13 +220,7 @@ class MonsieurCuisine extends utils.Adapter {
       common: name !== void 0 ? { name } : {},
       native: {}
     });
-    for (const def of import_states.DEVICE_STATE_DEFS) {
-      await this.extendObjectAsync(`${ctx.key}.${def.id}`, {
-        type: def.type,
-        common: def.common,
-        native: {}
-      });
-    }
+    await this.extendDeviceStates(ctx.key);
     await this.removeLegacyObjects();
     return ctx;
   }

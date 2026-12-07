@@ -203,7 +203,7 @@ function openGrpcStream(jwt, userId, companionAppId, handlers, timers, host = GR
   };
   call.on("metadata", open);
   client.waitForReady(Date.now() + 3e4, (err) => {
-    if (!err) {
+    if (!err && !finished) {
       timers.start(open, 3e3);
     }
   });
@@ -229,7 +229,9 @@ function openGrpcStream(jwt, userId, companionAppId, handlers, timers, host = GR
     }
   });
   call.on("end", () => {
-    timers.start(() => finish(), 1e3);
+    if (!finished) {
+      timers.start(() => finish(), 1e3);
+    }
   });
   return {
     cancel: () => {

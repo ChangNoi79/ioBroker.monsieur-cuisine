@@ -264,7 +264,7 @@ export function openGrpcStream(
     // appliance is switched off. Channel ready + no error status within a few seconds
     // (token errors arrive at once) counts as connected.
     client.waitForReady(Date.now() + 30_000, err => {
-        if (!err) {
+        if (!err && !finished) {
             timers.start(open, 3000);
         }
     });
@@ -290,8 +290,11 @@ export function openGrpcStream(
         }
     });
     call.on('end', () => {
-        // 'status' follows with the final code; fall back if it does not come
-        timers.start(() => finish(), 1000);
+        // 'status' follows with the final code; fall back if it does not come. After cancel()
+        // nothing is left to do, and the adapter may already be shutting down (no new timers).
+        if (!finished) {
+            timers.start(() => finish(), 1000);
+        }
     });
     return {
         cancel: () => {

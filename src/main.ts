@@ -147,6 +147,8 @@ class MonsieurCuisine extends utils.Adapter {
             if (!key || key.includes('.')) {
                 continue;
             }
+            // after an update states may be new or changed, and the appliance may stay off for days
+            await this.extendDeviceStates(key);
             await this.set(`${key}.info.online`, false);
             await this.set(`${key}.info.unreach`, true);
             for (const [id, val] of Object.entries(OFFLINE_RESET)) {
@@ -155,7 +157,41 @@ class MonsieurCuisine extends utils.Adapter {
         }
     }
 
+    /**
+     * Creates or updates all channels and states of a device.
+     *
+     * @param key id of the device object relative to the instance
+     */
+    private async extendDeviceStates(key: string): Promise<void> {
+        for (const def of DEVICE_STATE_DEFS) {
+            await this.extendObjectAsync(`${key}.${def.id}`, {
+                type: def.type,
+                common: def.common as ioBroker.StateCommon,
+                native: {},
+            } as ioBroker.SettableObject);
+        }
+    }
+
+    /**
+     * js-controller never changes the names of existing instance objects (info.*), so languages
+     * added in an update are missing there. A name set by the user (plain text) is kept.
+     */
+    private async addMissingInfoNames(): Promise<void> {
+        for (const def of this.ioPack?.instanceObjects ?? []) {
+            const id = def._id.startsWith(`${this.namespace}.`) ? def._id.slice(this.namespace.length + 1) : def._id;
+            const name = def.common?.name;
+            const current = (await this.getObjectAsync(id))?.common?.name;
+            if (!name || typeof name !== 'object' || !current || typeof current !== 'object') {
+                continue;
+            }
+            if (Object.keys(name).some(lang => !(lang in current))) {
+                await this.extendObjectAsync(id, { common: { name: { ...name, ...current } } });
+            }
+        }
+    }
+
     private async createStates(): Promise<void> {
+        await this.addMissingInfoNames();
         for (const def of ACCOUNT_STATE_DEFS) {
             if (def.id.startsWith('debug') && !this.config.debugFrames) {
                 continue;
@@ -195,13 +231,7 @@ class MonsieurCuisine extends utils.Adapter {
             common: name !== undefined ? { name } : {},
             native: {},
         });
-        for (const def of DEVICE_STATE_DEFS) {
-            await this.extendObjectAsync(`${ctx.key}.${def.id}`, {
-                type: def.type,
-                common: def.common as ioBroker.StateCommon,
-                native: {},
-            } as ioBroker.SettableObject);
-        }
+        await this.extendDeviceStates(ctx.key);
         await this.removeLegacyObjects();
         return ctx;
     }
