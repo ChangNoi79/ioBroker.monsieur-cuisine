@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "monsieur-cuisine",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "news": {
+      "0.2.3": {
+        "en": "Fixes for updates: new and changed states are created at adapter start even if the appliance is off, names of info.* get all languages, no more timer warning when stopping the adapter.",
+        "de": "Korrekturen für Updates: Neue und geänderte Datenpunkte werden schon beim Adapterstart angelegt, auch wenn das Gerät aus ist, die Namen von info.* bekommen alle Sprachen, keine Timer-Warnung mehr beim Beenden des Adapters.",
+        "ru": "Исправления для обновлений: новые и изменённые состояния создаются при запуске адаптера, даже если прибор выключен, названия info.* получают все языки, больше нет предупреждения о таймере при остановке адаптера.",
+        "pt": "Correções para atualizações: estados novos e alterados são criados no arranque do adaptador, mesmo com o aparelho desligado, os nomes de info.* recebem todos os idiomas, sem aviso de temporizador ao parar o adaptador.",
+        "nl": "Correcties voor updates: nieuwe en gewijzigde datapunten worden bij het starten van de adapter aangemaakt, ook als het apparaat uit staat, de namen van info.* krijgen alle talen, geen timerwaarschuwing meer bij het stoppen van de adapter.",
+        "fr": "Corrections pour les mises à jour : les états nouveaux ou modifiés sont créés au démarrage de l'adaptateur, même si l'appareil est éteint, les noms de info.* reçoivent toutes les langues, plus d'avertissement de minuterie à l'arrêt de l'adaptateur.",
+        "it": "Correzioni per gli aggiornamenti: gli stati nuovi e modificati vengono creati all'avvio dell'adattatore anche se l'apparecchio è spento, i nomi di info.* ricevono tutte le lingue, nessun avviso sui timer all'arresto dell'adattatore.",
+        "es": "Correcciones para actualizaciones: los estados nuevos y modificados se crean al iniciar el adaptador aunque el aparato esté apagado, los nombres de info.* reciben todos los idiomas, sin aviso de temporizador al detener el adaptador.",
+        "pl": "Poprawki dla aktualizacji: nowe i zmienione stany są tworzone przy starcie adaptera, nawet gdy urządzenie jest wyłączone, nazwy info.* otrzymują wszystkie języki, brak ostrzeżenia o timerze przy zatrzymywaniu adaptera.",
+        "uk": "Виправлення для оновлень: нові та змінені стани створюються під час запуску адаптера, навіть якщо прилад вимкнено, назви info.* отримують усі мови, більше немає попередження про таймер під час зупинки адаптера.",
+        "zh-cn": "更新修复：即使设备关闭，适配器启动时也会创建新增和更改的数据点；info.* 的名称包含所有语言；停止适配器时不再出现定时器警告。"
+      },
       "0.2.2": {
         "en": "State names in 11 languages, new state info.unreach, new icon, bookmark renamed to \"Get MC code\", log messages in English only, old states with custom settings are kept, longer waits after short cloud connections. Requires admin 7.6.20.",
         "de": "Namen der Datenpunkte in 11 Sprachen, neuer Datenpunkt info.unreach, neues Symbol, Lesezeichen heißt jetzt „Get MC code“, Log-Meldungen nur noch auf Englisch, alte Datenpunkte mit eigenen Einstellungen bleiben erhalten, längere Wartezeit nach kurzen Cloud-Verbindungen. Benötigt admin 7.6.20.",

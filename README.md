@@ -157,7 +157,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.2.3 (2026-12-07)
 
 - (Christian Hofmann) fix: after an update new and changed states (e.g. `info.unreach`) are created at adapter start, not only when the appliance is switched on (warning "has no existing object")
 - (Christian Hofmann) fix: names of `info.*` get the new languages in existing installations too
