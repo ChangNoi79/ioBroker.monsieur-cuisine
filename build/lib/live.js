@@ -179,12 +179,12 @@ class LiveConnection {
       this.delay = this.retryStartMs;
     }
     this.connectedAt = void 0;
-    const wait = this.delay;
+    const retryMs = this.delay;
     if (clean) {
-      this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(wait / 1e3)} s`);
+      this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(retryMs / 1e3)} s`);
     } else {
       this.errorsInRow++;
-      const msg = `Live: stream error (${(_a = err == null ? void 0 : err.message) != null ? _a : "unknown"}), retry in ${Math.round(wait / 1e3)} s`;
+      const msg = `Live: stream error (${(_a = err == null ? void 0 : err.message) != null ? _a : "unknown"}), retry in ${Math.round(retryMs / 1e3)} s`;
       if (this.errorsInRow >= 3) {
         this.o.log.warn(msg);
       } else {
@@ -197,7 +197,7 @@ class LiveConnection {
       if (this.running) {
         void this.connect().catch((err2) => this.o.log.warn(`Live: ${err2.message}`));
       }
-    }, wait);
+    }, retryMs);
   }
 }
 // Annotate the CommonJS export names for ESM import in node:

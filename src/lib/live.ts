@@ -188,12 +188,12 @@ export class LiveConnection {
             this.delay = this.retryStartMs;
         }
         this.connectedAt = undefined;
-        const wait = this.delay;
+        const retryMs = this.delay;
         if (clean) {
-            this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(wait / 1000)} s`);
+            this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(retryMs / 1000)} s`);
         } else {
             this.errorsInRow++;
-            const msg = `Live: stream error (${err?.message ?? 'unknown'}), retry in ${Math.round(wait / 1000)} s`;
+            const msg = `Live: stream error (${err?.message ?? 'unknown'}), retry in ${Math.round(retryMs / 1000)} s`;
             // a single error is normal (e.g. server closing the connection), repeated ones are worth a warning
             if (this.errorsInRow >= 3) {
                 this.o.log.warn(msg);
@@ -207,6 +207,6 @@ export class LiveConnection {
             if (this.running) {
                 void this.connect().catch(err => this.o.log.warn(`Live: ${(err as Error).message}`));
             }
-        }, wait);
+        }, retryMs);
     }
 }
