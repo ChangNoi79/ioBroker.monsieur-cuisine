@@ -71,19 +71,19 @@ class LiveConnection {
   }
   clearTimers() {
     if (this.retryTimer) {
-      clearTimeout(this.retryTimer);
+      this.o.timers.stop(this.retryTimer);
       this.retryTimer = void 0;
     }
     if (this.watchdog) {
-      clearTimeout(this.watchdog);
+      this.o.timers.stop(this.watchdog);
       this.watchdog = void 0;
     }
   }
   armWatchdog(gen) {
     if (this.watchdog) {
-      clearTimeout(this.watchdog);
+      this.o.timers.stop(this.watchdog);
     }
-    this.watchdog = setTimeout(() => {
+    this.watchdog = this.o.timers.start(() => {
       var _a;
       if (gen !== this.generation) {
         return;
@@ -127,29 +127,35 @@ class LiveConnection {
     this.o.log.debug("Live: connecting");
     this.armWatchdog(gen);
     try {
-      this.stream = this.o.open(jwt, userId, this.o.companionAppId(), {
-        onData: (status) => {
-          if (gen !== this.generation) {
-            return;
-          }
-          this.armWatchdog(gen);
-          this.delay = this.retryStartMs;
-          this.errorsInRow = 0;
-          this.o.onConnection(true);
-          this.o.onStatus(status);
-        },
-        onOpen: () => {
-          if (gen === this.generation) {
+      this.stream = this.o.open(
+        jwt,
+        userId,
+        this.o.companionAppId(),
+        {
+          onData: (status) => {
+            if (gen !== this.generation) {
+              return;
+            }
+            this.armWatchdog(gen);
+            this.delay = this.retryStartMs;
+            this.errorsInRow = 0;
             this.o.onConnection(true);
+            this.o.onStatus(status);
+          },
+          onOpen: () => {
+            if (gen === this.generation) {
+              this.o.onConnection(true);
+            }
+          },
+          onEnd: (err) => {
+            if (gen !== this.generation) {
+              return;
+            }
+            this.ended(gen, !err, err);
           }
         },
-        onEnd: (err) => {
-          if (gen !== this.generation) {
-            return;
-          }
-          this.ended(gen, !err, err);
-        }
-      });
+        this.o.timers
+      );
     } catch (err) {
       this.ended(gen, false, err);
     }
@@ -182,7 +188,7 @@ class LiveConnection {
       }
       this.delay = Math.min(this.delay * 2, this.retryMaxMs);
     }
-    this.retryTimer = setTimeout(() => {
+    this.retryTimer = this.o.timers.start(() => {
       this.retryTimer = void 0;
       if (this.running) {
         void this.connect();

@@ -142,6 +142,11 @@ describe('LiveConnection', () => {
             onConnection: c => conn.push(c),
             onLoginRequired: e => loginRequired.push(e),
             log: quiet,
+            // like adapter.setTimeout; looked up at call time so sinon's fake clock is used
+            timers: {
+                start: (cb, ms) => setTimeout(cb, ms),
+                stop: h => clearTimeout(h as NodeJS.Timeout),
+            },
         });
         return {
             live,

@@ -174,7 +174,8 @@ export async function mcHelperMain(): Promise<void> {
                 }
             };
             box.append(area, copy);
-            setTimeout(() => area.select(), 0);
+            // after the box is on the page (microtask, no timer needed)
+            void Promise.resolve().then(() => area.select());
         }
         const close = document.createElement('button');
         close.textContent = t('Schließen', 'Close');

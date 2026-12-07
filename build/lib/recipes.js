@@ -25,7 +25,7 @@ var import_node_crypto = require("node:crypto");
 var import_auth = require("./auth");
 const MIN_INTERVAL_MS = 1e3;
 class RecipeClient {
-  constructor(fetchFn, getJwt, language = "de-DE", sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now) {
+  constructor(fetchFn, getJwt, language = "de-DE", sleep, now = Date.now) {
     this.fetchFn = fetchFn;
     this.getJwt = getJwt;
     this.language = language;
@@ -71,9 +71,9 @@ class RecipeClient {
   }
   async throttle() {
     const turn = this.queue.then(async () => {
-      const wait = MIN_INTERVAL_MS - (this.now() - this.lastCall);
-      if (wait > 0) {
-        await this.sleep(wait);
+      const pauseMs = MIN_INTERVAL_MS - (this.now() - this.lastCall);
+      if (pauseMs > 0) {
+        await this.sleep(pauseMs);
       }
       this.lastCall = this.now();
     });

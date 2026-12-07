@@ -172,7 +172,7 @@ function decodeDeviceStatus(raw) {
 function isConnected(st) {
   return st.iotConnectionStatus.toUpperCase() === "CONNECT";
 }
-function openGrpcStream(jwt, userId, companionAppId, handlers, host = GRPC_HOST) {
+function openGrpcStream(jwt, userId, companionAppId, handlers, timers, host = GRPC_HOST) {
   const client = new grpc.Client(host, grpc.credentials.createSsl(), CHANNEL_OPTIONS);
   const md = new grpc.Metadata();
   md.set("authorization", `Bearer ${jwt}`);
@@ -204,7 +204,7 @@ function openGrpcStream(jwt, userId, companionAppId, handlers, host = GRPC_HOST)
   call.on("metadata", open);
   client.waitForReady(Date.now() + 3e4, (err) => {
     if (!err) {
-      setTimeout(open, 3e3).unref();
+      timers.start(open, 3e3);
     }
   });
   call.on("data", (raw) => {
@@ -229,7 +229,7 @@ function openGrpcStream(jwt, userId, companionAppId, handlers, host = GRPC_HOST)
     }
   });
   call.on("end", () => {
-    setTimeout(() => finish(), 1e3).unref();
+    timers.start(() => finish(), 1e3);
   });
   return {
     cancel: () => {

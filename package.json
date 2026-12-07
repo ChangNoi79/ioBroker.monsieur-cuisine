@@ -4,7 +4,7 @@
   "description": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) and Compact (MC0.5) via the Tecpal cloud",
   "author": {
     "name": "Christian Hofmann",
-    "email": "ChangNoi79@users.noreply.github.com"
+    "email": "nextgen.ai.advisory@gmail.com"
   },
   "contributors": [],
   "homepage": "https://github.com/ChangNoi79/ioBroker.monsieur-cuisine",
@@ -37,14 +37,8 @@
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.4",
     "@tsconfig/node22": "^22.0.7",
-    "@types/chai": "^4.3.20",
-    "@types/chai-as-promised": "^7.1.8",
     "@types/iobroker": "npm:@iobroker/types@^7.2.5",
-    "@types/mocha": "^10.0.10",
     "@types/node": "^22.20.7",
-    "@types/sinon-chai": "^3.2.12",
-    "chai": "^4.5.0",
-    "mocha": "^12.0.3",
     "rimraf": "^6.1.4",
     "source-map-support": "^0.5.21",
     "ts-node": "^10.9.2",

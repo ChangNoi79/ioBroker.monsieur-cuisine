@@ -75,7 +75,12 @@ class MonsieurCuisine extends utils.Adapter {
     await this.loadStored();
     const fetchFn = (url, init) => fetch(url, init);
     this.session = new import_session.Session(fetchFn, this.stored.session, (data) => this.saveSession(data), this.log);
-    this.recipes = new import_recipes.RecipeClient(fetchFn, (force) => this.session.getJwt(force), this.config.language || "de-DE");
+    this.recipes = new import_recipes.RecipeClient(
+      fetchFn,
+      (force) => this.session.getJwt(force),
+      this.config.language || "de-DE",
+      (ms) => this.delay(ms)
+    );
     this.live = new import_live.LiveConnection({
       open: import_grpc.openGrpcStream,
       getJwt: (force) => this.session.getJwt(force),
@@ -87,7 +92,11 @@ class MonsieurCuisine extends utils.Adapter {
       onStatus: (st) => this.handleMessage(st),
       onConnection: (c) => void this.setStateChangedAsync("info.connection", c, true),
       onLoginRequired: (err) => void this.loginRequired(err),
-      log: this.log
+      log: this.log,
+      timers: {
+        start: (cb, ms) => this.setTimeout(cb, ms),
+        stop: (h) => this.clearTimeout(h)
+      }
     });
     if (this.session.hasCredentials()) {
       await this.setStateChangedAsync("info.loginRequired", false, true);

@@ -11,6 +11,7 @@
  */
 import type { DeviceStatus, OpenStreamFn, StreamHandle } from './grpc';
 import { LoginRequiredError } from './session';
+import type { Timers } from './timers';
 
 export interface LiveOptions {
     open: OpenStreamFn;
@@ -21,6 +22,8 @@ export interface LiveOptions {
     onConnection: (connected: boolean) => void;
     onLoginRequired: (err: Error) => void;
     log: { debug(msg: string): void; info(msg: string): void; warn(msg: string): void };
+    /** adapter timers (cleared on unload) */
+    timers: Timers;
     watchdogMs?: number;
     retryStartMs?: number;
     retryMaxMs?: number;
@@ -32,8 +35,8 @@ export const LIVE_RETRY_MAX_MS = 300_000;
 
 export class LiveConnection {
     private stream?: StreamHandle;
-    private retryTimer?: NodeJS.Timeout;
-    private watchdog?: NodeJS.Timeout;
+    private retryTimer?: unknown;
+    private watchdog?: unknown;
     private running = false;
     private first = true;
     private delay: number;
@@ -75,20 +78,20 @@ export class LiveConnection {
 
     private clearTimers(): void {
         if (this.retryTimer) {
-            clearTimeout(this.retryTimer);
+            this.o.timers.stop(this.retryTimer);
             this.retryTimer = undefined;
         }
         if (this.watchdog) {
-            clearTimeout(this.watchdog);
+            this.o.timers.stop(this.watchdog);
             this.watchdog = undefined;
         }
     }
 
     private armWatchdog(gen: number): void {
         if (this.watchdog) {
-            clearTimeout(this.watchdog);
+            this.o.timers.stop(this.watchdog);
         }
-        this.watchdog = setTimeout(() => {
+        this.watchdog = this.o.timers.start(() => {
             if (gen !== this.generation) {
                 return;
             }
@@ -132,29 +135,35 @@ export class LiveConnection {
         this.o.log.debug('Live: connecting');
         this.armWatchdog(gen);
         try {
-            this.stream = this.o.open(jwt, userId, this.o.companionAppId(), {
-                onData: status => {
-                    if (gen !== this.generation) {
-                        return;
-                    }
-                    this.armWatchdog(gen);
-                    this.delay = this.retryStartMs;
-                    this.errorsInRow = 0;
-                    this.o.onConnection(true);
-                    this.o.onStatus(status);
-                },
-                onOpen: () => {
-                    if (gen === this.generation) {
+            this.stream = this.o.open(
+                jwt,
+                userId,
+                this.o.companionAppId(),
+                {
+                    onData: status => {
+                        if (gen !== this.generation) {
+                            return;
+                        }
+                        this.armWatchdog(gen);
+                        this.delay = this.retryStartMs;
+                        this.errorsInRow = 0;
                         this.o.onConnection(true);
-                    }
+                        this.o.onStatus(status);
+                    },
+                    onOpen: () => {
+                        if (gen === this.generation) {
+                            this.o.onConnection(true);
+                        }
+                    },
+                    onEnd: err => {
+                        if (gen !== this.generation) {
+                            return;
+                        }
+                        this.ended(gen, !err, err);
+                    },
                 },
-                onEnd: err => {
-                    if (gen !== this.generation) {
-                        return;
-                    }
-                    this.ended(gen, !err, err);
-                },
-            });
+                this.o.timers,
+            );
         } catch (err) {
             this.ended(gen, false, err as Error);
         }
@@ -188,7 +197,7 @@ export class LiveConnection {
             }
             this.delay = Math.min(this.delay * 2, this.retryMaxMs);
         }
-        this.retryTimer = setTimeout(() => {
+        this.retryTimer = this.o.timers.start(() => {
             this.retryTimer = undefined;
             if (this.running) {
                 void this.connect();

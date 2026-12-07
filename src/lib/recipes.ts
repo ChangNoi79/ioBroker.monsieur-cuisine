@@ -20,7 +20,8 @@ export class RecipeClient {
         private readonly fetchFn: FetchFn,
         private readonly getJwt: (force?: boolean) => Promise<string>,
         private readonly language = 'de-DE',
-        private readonly sleep: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
+        /** wait between retries; the adapter passes `ms => adapter.delay(ms)` */
+        private readonly sleep: (ms: number) => Promise<void>,
         private readonly now: () => number = Date.now,
     ) {}
 
@@ -63,9 +64,9 @@ export class RecipeClient {
 
     private async throttle(): Promise<void> {
         const turn = this.queue.then(async () => {
-            const wait = MIN_INTERVAL_MS - (this.now() - this.lastCall);
-            if (wait > 0) {
-                await this.sleep(wait);
+            const pauseMs = MIN_INTERVAL_MS - (this.now() - this.lastCall);
+            if (pauseMs > 0) {
+                await this.sleep(pauseMs);
             }
             this.lastCall = this.now();
         });

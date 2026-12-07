@@ -26,7 +26,7 @@ including its text. Several appliances in one account get one folder each.
 Appliance and manufacturer: [Monsieur Cuisine by Lidl](https://www.monsieur-cuisine.com)
 (Smart: [product page](https://www.monsieur-cuisine.com/de/geraete/monsieur-cuisine-smart)).
 
-Requirements: Node.js 22 or newer, js-controller 6.0.11 or newer, admin 7.0.23 or newer.
+Requirements: Node.js 22 or newer, js-controller 6.0.11 or newer, admin 7.6.17 or newer.
 
 The adapter never controls the appliance. Besides reading the status it can only save
 your own recipes to your Monsieur Cuisine account (see [Own recipes](#own-recipes)).
@@ -150,6 +150,8 @@ number, device name and tokens are removed. The adapter never sends anything on 
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (Christian Hofmann) all timers run through the adapter (cleared on unload), waits use `adapter.delay()`
+* (Christian Hofmann) admin 7.6.17 or newer required, tests also with Node.js 26, CI and Dependabot updated for the ioBroker repository checker, releases are published by GitHub Actions (trusted publishing)
 * (Christian Hofmann) fix: at adapter start the values of the last run (e.g. state "running", remaining time) stayed until the appliance sent something; they are now reset and `info.online` is false until the first message (#8)
 
 ### 0.2.0 (2026-12-06)
@@ -175,7 +177,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
 ## License
 MIT License
 
-Copyright (c) 2026 Christian Hofmann <ChangNoi79@users.noreply.github.com>
+Copyright (c) 2026 Christian Hofmann <nextgen.ai.advisory@gmail.com>
 
 Parts of this software are ported from [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine),
 Copyright (c) 2026 MrVain74, MIT License. Compact (MC0.5) and multi-device support based on a

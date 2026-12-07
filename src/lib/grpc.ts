@@ -10,6 +10,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import * as grpc from '@grpc/grpc-js';
+import type { Timers } from './timers';
 
 export const GRPC_HOST = 'mc-grpc.tecpal.com:443';
 export const METHOD_LOGIN_DEVICE_STATUS = '/com.tecpal.grpc.status.server.StatusService/loginDeviceStatus';
@@ -210,6 +211,7 @@ export type OpenStreamFn = (
     userId: string,
     companionAppId: string,
     handlers: StreamHandlers,
+    timers: Timers,
 ) => StreamHandle;
 
 /**
@@ -227,6 +229,7 @@ export function openGrpcStream(
     userId: string,
     companionAppId: string,
     handlers: StreamHandlers,
+    timers: Timers,
     host = GRPC_HOST,
 ): StreamHandle {
     const client = new grpc.Client(host, grpc.credentials.createSsl(), CHANNEL_OPTIONS);
@@ -262,7 +265,7 @@ export function openGrpcStream(
     // (token errors arrive at once) counts as connected.
     client.waitForReady(Date.now() + 30_000, err => {
         if (!err) {
-            setTimeout(open, 3000).unref();
+            timers.start(open, 3000);
         }
     });
     call.on('data', (raw: Buffer) => {
@@ -288,7 +291,7 @@ export function openGrpcStream(
     });
     call.on('end', () => {
         // 'status' follows with the final code; fall back if it does not come
-        setTimeout(() => finish(), 1000).unref();
+        timers.start(() => finish(), 1000);
     });
     return {
         cancel: () => {

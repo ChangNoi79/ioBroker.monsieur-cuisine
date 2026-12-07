@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/lib/timers.ts"],
+  "sourcesContent": ["/**\n * Timer functions handed in from outside. In the adapter these are `adapter.setTimeout` /\n * `adapter.clearTimeout`, so every pending timer is cleared automatically on unload.\n */\nexport interface Timers {\n    /** start a timer (adapter.setTimeout) */\n    start(callback: () => void, ms: number): unknown;\n    /** stop a timer (adapter.clearTimeout) */\n    stop(handle: unknown): void;\n}\n"],
+  "mappings": ";;;;;;;;;;;;;;AAAA;AAAA;",
+  "names": []
+}

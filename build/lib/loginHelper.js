@@ -149,7 +149,7 @@ async function mcHelperMain() {
         }
       };
       box.append(area, copy);
-      setTimeout(() => area.select(), 0);
+      void Promise.resolve().then(() => area.select());
     }
     const close = document.createElement("button");
     close.textContent = t("Schlie\xDFen", "Close");
