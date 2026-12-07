@@ -157,7 +157,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.2.2 (2026-12-07)
 
 - (Christian Hofmann) the bookmark is now called **"Get MC code"** (an existing bookmark keeps working); the bookmark helper page is English first
 - (Christian Hofmann) log messages are English only; `info.unreach` added (role `indicator.maintenance.unreach`), `info.online` now has role `indicator`; `debug.lastFrame` is of type string

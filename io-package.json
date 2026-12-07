@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "monsieur-cuisine",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "news": {
+      "0.2.2": {
+        "en": "State names in 11 languages, new state info.unreach, new icon, bookmark renamed to \"Get MC code\", log messages in English only, old states with custom settings are kept, longer waits after short cloud connections. Requires admin 7.6.20.",
+        "de": "Namen der Datenpunkte in 11 Sprachen, neuer Datenpunkt info.unreach, neues Symbol, Lesezeichen heißt jetzt „Get MC code“, Log-Meldungen nur noch auf Englisch, alte Datenpunkte mit eigenen Einstellungen bleiben erhalten, längere Wartezeit nach kurzen Cloud-Verbindungen. Benötigt admin 7.6.20.",
+        "ru": "Названия состояний на 11 языках, новое состояние info.unreach, новый значок, закладка теперь называется «Get MC code», сообщения журнала только на английском, старые состояния с пользовательскими настройками сохраняются, более долгое ожидание после коротких соединений с облаком. Требуется admin 7.6.20.",
+        "pt": "Nomes dos estados em 11 idiomas, novo estado info.unreach, novo ícone, o marcador chama-se agora \"Get MC code\", mensagens de registo apenas em inglês, estados antigos com definições personalizadas são mantidos, esperas mais longas após ligações curtas à nuvem. Requer admin 7.6.20.",
+        "nl": "Namen van de datapunten in 11 talen, nieuw datapunt info.unreach, nieuw pictogram, bladwijzer heet nu \"Get MC code\", logmeldingen alleen in het Engels, oude datapunten met eigen instellingen blijven behouden, langere wachttijd na korte cloudverbindingen. Vereist admin 7.6.20.",
+        "fr": "Noms des états en 11 langues, nouvel état info.unreach, nouvelle icône, le favori s'appelle désormais « Get MC code », messages du journal uniquement en anglais, les anciens états avec des réglages personnalisés sont conservés, attente plus longue après de courtes connexions au cloud. Nécessite admin 7.6.20.",
+        "it": "Nomi degli stati in 11 lingue, nuovo stato info.unreach, nuova icona, il segnalibro ora si chiama \"Get MC code\", messaggi di log solo in inglese, i vecchi stati con impostazioni personalizzate vengono mantenuti, attese più lunghe dopo brevi connessioni al cloud. Richiede admin 7.6.20.",
+        "es": "Nombres de los estados en 11 idiomas, nuevo estado info.unreach, nuevo icono, el marcador ahora se llama \"Get MC code\", mensajes de registro solo en inglés, se conservan los estados antiguos con ajustes personalizados, esperas más largas tras conexiones breves a la nube. Requiere admin 7.6.20.",
+        "pl": "Nazwy stanów w 11 językach, nowy stan info.unreach, nowa ikona, zakładka nazywa się teraz „Get MC code”, komunikaty dziennika tylko po angielsku, stare stany z własnymi ustawieniami są zachowywane, dłuższe oczekiwanie po krótkich połączeniach z chmurą. Wymaga admin 7.6.20.",
+        "uk": "Назви станів 11 мовами, новий стан info.unreach, нова піктограма, закладка тепер називається «Get MC code», повідомлення журналу лише англійською, старі стани з власними налаштуваннями зберігаються, довше очікування після коротких з'єднань із хмарою. Потрібен admin 7.6.20.",
+        "zh-cn": "数据点名称支持 11 种语言，新增数据点 info.unreach，新图标，书签现名为“Get MC code”，日志仅使用英文，保留带有自定义设置的旧数据点，云连接过短时延长重连等待时间。需要 admin 7.6.20。"
+      },
       "0.2.1": {
         "en": "Fix: values of the last run are reset at adapter start while the appliance is offline. All timers run through the adapter. Requires admin 7.6.17 or newer. Releases are now published with provenance (trusted publishing).",
         "de": "Korrektur: Werte des letzten Laufs werden beim Adapterstart zurückgesetzt, solange das Gerät offline ist. Alle Zeitgeber laufen über den Adapter. Benötigt admin 7.6.17 oder neuer. Versionen werden jetzt mit Herkunftsnachweis veröffentlicht (Trusted Publishing).",
