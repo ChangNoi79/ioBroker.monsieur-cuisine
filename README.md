@@ -149,6 +149,9 @@ number, device name and tokens are removed. The adapter never sends anything on 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (Christian Hofmann) fix: at adapter start the values of the last run (e.g. state "running", remaining time) stayed until the appliance sent something; they are now reset and `info.online` is false until the first message (#8)
+
 ### 0.2.0 (2026-12-06)
 * (Christian Hofmann) **Breaking – changed states:** every appliance now has its own folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`. Old → new: `status.*` → `<device>.status.*`, `recipe.*` → `<device>.recipe.*`, `device.online/model/name` → `<device>.info.online/model/name`. The names below `status` and `recipe` are unchanged. `info.connection`, `info.loginRequired` and `debug.lastFrame` stay where they are. The old folders `device`, `status` and `recipe` are removed automatically. **Please adjust scripts, Blockly and visualisations.**
 * (Christian Hofmann) **Bookmark "MC-Code holen":** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.

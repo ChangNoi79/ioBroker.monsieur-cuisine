@@ -92,6 +92,18 @@ export const DEVICE_STATE_DEFS: StateDef[] = [
     st('recipe.stepName', 'string', 'text', 'Step title', 'Schritttitel'),
 ];
 
+/**
+ * Values written when an appliance is (or may be) offline: at adapter start and on an offline
+ * message. Nothing runs any more; `finished` and `stepFinished` keep their value for scripts.
+ * Ids relative to the device object.
+ */
+export const OFFLINE_RESET: Record<string, ioBroker.StateValue> = {
+    'status.running': false,
+    'status.state': '',
+    'status.remainingTime': 0,
+    'status.remainingTimeText': '00:00',
+};
+
 /** Account-wide states (info.* comes from io-package instanceObjects). */
 export const ACCOUNT_STATE_DEFS: StateDef[] = [
     ch('debug', 'Debug', 'Fehlersuche'),

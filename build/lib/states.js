@@ -21,6 +21,7 @@ __export(states_exports, {
   ACCOUNT_STATE_DEFS: () => ACCOUNT_STATE_DEFS,
   DEVICE_STATE_DEFS: () => DEVICE_STATE_DEFS,
   LEGACY_CHANNELS: () => LEGACY_CHANNELS,
+  OFFLINE_RESET: () => OFFLINE_RESET,
   deviceDisplayName: () => deviceDisplayName,
   deviceObjectName: () => deviceObjectName,
   isFactoryName: () => isFactoryName
@@ -88,6 +89,12 @@ const DEVICE_STATE_DEFS = [
   st("recipe.stepText", "string", "text", "Step text", "Schritttext"),
   st("recipe.stepName", "string", "text", "Step title", "Schritttitel")
 ];
+const OFFLINE_RESET = {
+  "status.running": false,
+  "status.state": "",
+  "status.remainingTime": 0,
+  "status.remainingTimeText": "00:00"
+};
 const ACCOUNT_STATE_DEFS = [
   ch("debug", "Debug", "Fehlersuche"),
   st("debug.lastFrame", "json", "json", "Last raw message", "Letzte Rohmeldung")
@@ -129,6 +136,7 @@ function deviceObjectName(current, display, deviceId) {
   ACCOUNT_STATE_DEFS,
   DEVICE_STATE_DEFS,
   LEGACY_CHANNELS,
+  OFFLINE_RESET,
   deviceDisplayName,
   deviceObjectName,
   isFactoryName

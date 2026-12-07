@@ -9,7 +9,8 @@ import {
     updateFlags,
 } from './devices';
 import { type LiveStatus, decodeStatus } from './status';
-import { deviceDisplayName, deviceObjectName, isFactoryName } from './states';
+import { DEVICE_STATE_DEFS, OFFLINE_RESET, deviceDisplayName, deviceObjectName, isFactoryName } from './states';
+import { formatDuration } from './status';
 
 const status = (commandType: string, extra: Partial<LiveStatus> = {}): LiveStatus => ({
     commandType,
@@ -250,5 +251,25 @@ describe('devices', () => {
         expect(decodeStatus(undefined, '{"commandType":"DONE","timeStamp":1796558050716}').deviceTime).to.equal(
             1796558050716,
         );
+    });
+});
+
+describe('offline reset (issue #8)', () => {
+    it('resets running, state and remaining time, keeps finished and stepFinished', () => {
+        expect(OFFLINE_RESET).to.deep.equal({
+            'status.running': false,
+            'status.state': '',
+            'status.remainingTime': 0,
+            'status.remainingTimeText': formatDuration(0),
+        });
+        expect(OFFLINE_RESET).to.not.have.any.keys('status.finished', 'status.stepFinished');
+    });
+
+    it('only uses existing device states with the right type', () => {
+        for (const [id, val] of Object.entries(OFFLINE_RESET)) {
+            const def = DEVICE_STATE_DEFS.find(d => d.id === id);
+            expect(def, id).to.not.equal(undefined);
+            expect(def!.common.type, id).to.equal(typeof val);
+        }
     });
 });

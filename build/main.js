@@ -61,6 +61,7 @@ class MonsieurCuisine extends utils.Adapter {
     var _a, _b;
     await this.setState("info.connection", false, true);
     await this.createStates();
+    await this.resetDevicesAtStart();
     try {
       const sys = await this.getForeignObjectAsync("system.config");
       this.german = ((_b = (_a = sys == null ? void 0 : sys.common) == null ? void 0 : _a.language) != null ? _b : "de") === "de";
@@ -108,6 +109,23 @@ class MonsieurCuisine extends utils.Adapter {
     }
   }
   // --- states --------------------------------------------------------------------
+  /**
+   * At start nothing is known about the appliances: until the first message they count as
+   * offline, so values of the last run (e.g. "running, 0:07") do not stay (issue #8).
+   */
+  async resetDevicesAtStart() {
+    const devices = await this.getDevicesAsync();
+    for (const dev of devices) {
+      const key = dev._id.slice(this.namespace.length + 1);
+      if (!key || key.includes(".")) {
+        continue;
+      }
+      await this.set(`${key}.info.online`, false);
+      for (const [id, val] of Object.entries(import_states.OFFLINE_RESET)) {
+        await this.set(`${key}.${id}`, val);
+      }
+    }
+  }
   async createStates() {
     for (const def of import_states.ACCOUNT_STATE_DEFS) {
       if (def.id.startsWith("debug") && !this.config.debugFrames) {
@@ -435,10 +453,9 @@ class MonsieurCuisine extends utils.Adapter {
     await this.set(p("status.lastUpdate"), Date.now());
     if (!st) {
       if (!online) {
-        await this.set(p("status.running"), false);
-        await this.set(p("status.state"), "");
-        await this.set(p("status.remainingTime"), 0);
-        await this.set(p("status.remainingTimeText"), (0, import_status.formatDuration)(0));
+        for (const [id, val] of Object.entries(import_states.OFFLINE_RESET)) {
+          await this.set(p(id), val);
+        }
         ctx.lastDeviceTime = void 0;
       }
       return;

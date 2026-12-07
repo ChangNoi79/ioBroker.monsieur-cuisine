@@ -20,6 +20,7 @@ import {
     ACCOUNT_STATE_DEFS,
     DEVICE_STATE_DEFS,
     LEGACY_CHANNELS,
+    OFFLINE_RESET,
     deviceDisplayName,
     deviceObjectName,
 } from './lib/states';
@@ -59,6 +60,7 @@ class MonsieurCuisine extends utils.Adapter {
     private async onReady(): Promise<void> {
         await this.setState('info.connection', false, true);
         await this.createStates();
+        await this.resetDevicesAtStart();
         try {
             const sys = await this.getForeignObjectAsync('system.config');
             this.german = (sys?.common?.language ?? 'de') === 'de';
@@ -110,6 +112,24 @@ class MonsieurCuisine extends utils.Adapter {
     }
 
     // --- states --------------------------------------------------------------------
+
+    /**
+     * At start nothing is known about the appliances: until the first message they count as
+     * offline, so values of the last run (e.g. "running, 0:07") do not stay (issue #8).
+     */
+    private async resetDevicesAtStart(): Promise<void> {
+        const devices = await this.getDevicesAsync();
+        for (const dev of devices) {
+            const key = dev._id.slice(this.namespace.length + 1);
+            if (!key || key.includes('.')) {
+                continue;
+            }
+            await this.set(`${key}.info.online`, false);
+            for (const [id, val] of Object.entries(OFFLINE_RESET)) {
+                await this.set(`${key}.${id}`, val);
+            }
+        }
+    }
 
     private async createStates(): Promise<void> {
         for (const def of ACCOUNT_STATE_DEFS) {
@@ -482,10 +502,9 @@ class MonsieurCuisine extends utils.Adapter {
         if (!st) {
             if (!online) {
                 // offline: nothing runs any more; finished keeps its value
-                await this.set(p('status.running'), false);
-                await this.set(p('status.state'), '');
-                await this.set(p('status.remainingTime'), 0);
-                await this.set(p('status.remainingTimeText'), formatDuration(0));
+                for (const [id, val] of Object.entries(OFFLINE_RESET)) {
+                    await this.set(p(id), val);
+                }
                 ctx.lastDeviceTime = undefined;
             }
             return;
