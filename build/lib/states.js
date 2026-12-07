@@ -35,7 +35,10 @@ const st = (id, type, role, en, de, extra = {}) => ({
 });
 const DEVICE_STATE_DEFS = [
   ch("info", "Device information", "Ger\xE4teinformation"),
-  st("info.online", "boolean", "indicator.reachable", "Device online", "Ger\xE4t online", { def: false }),
+  st("info.online", "boolean", "indicator", "Device online", "Ger\xE4t online", { def: false }),
+  st("info.unreach", "boolean", "indicator.maintenance.unreach", "Device not reachable", "Ger\xE4t nicht erreichbar", {
+    def: true
+  }),
   st("info.model", "string", "info.model", "Model", "Modell"),
   st("info.name", "string", "info.name", "Name", "Name"),
   ch("status", "Status", "Status"),
@@ -97,7 +100,7 @@ const OFFLINE_RESET = {
 };
 const ACCOUNT_STATE_DEFS = [
   ch("debug", "Debug", "Fehlersuche"),
-  st("debug.lastFrame", "json", "json", "Last raw message", "Letzte Rohmeldung")
+  st("debug.lastFrame", "string", "json", "Last raw message", "Letzte Rohmeldung")
 ];
 const LEGACY_CHANNELS = ["device", "status", "recipe"];
 const MODEL_NAMES = { "MC3.0": "Smart", "MC0.5": "Compact" };

@@ -90,8 +90,10 @@ class MonsieurCuisine extends utils.Adapter {
       },
       companionAppId: () => this.session.companionAppId,
       onStatus: (st) => this.handleMessage(st),
-      onConnection: (c) => void this.setStateChangedAsync("info.connection", c, true),
-      onLoginRequired: (err) => void this.loginRequired(err),
+      onConnection: (c) => void this.setStateChangedAsync("info.connection", c, true).catch(
+        (e) => this.log.debug(`info.connection: ${e.message}`)
+      ),
+      onLoginRequired: (err) => void this.loginRequired(err).catch((e) => this.log.warn(`Login state: ${e.message}`)),
       log: this.log,
       timers: {
         start: (cb, ms) => this.setTimeout(cb, ms),
@@ -103,16 +105,14 @@ class MonsieurCuisine extends utils.Adapter {
       this.live.start();
     } else {
       await this.setStateChangedAsync("info.loginRequired", true, true);
-      this.log.info(
-        this.german ? "Noch nicht angemeldet. Bitte in den Adapter-Einstellungen bei Lidl anmelden." : "Not logged in yet. Please log in with Lidl in the adapter settings."
-      );
+      this.log.info("Not logged in yet. Please log in with Lidl in the adapter settings.");
     }
   }
   onUnload(callback) {
     var _a;
     try {
       (_a = this.live) == null ? void 0 : _a.stop();
-      void this.setState("info.connection", false, true);
+      void this.setState("info.connection", false, true).catch(() => void 0);
     } finally {
       callback();
     }
@@ -130,6 +130,7 @@ class MonsieurCuisine extends utils.Adapter {
         continue;
       }
       await this.set(`${key}.info.online`, false);
+      await this.set(`${key}.info.unreach`, true);
       for (const [id, val] of Object.entries(import_states.OFFLINE_RESET)) {
         await this.set(`${key}.${id}`, val);
       }
@@ -146,7 +147,7 @@ class MonsieurCuisine extends utils.Adapter {
         native: {}
       });
     }
-    if (!this.config.debugFrames) {
+    if (!this.config.debugFrames && !await this.hasCustomSettings("debug")) {
       await this.delObjectAsync("debug", { recursive: true }).catch(() => void 0);
     }
   }
@@ -185,6 +186,26 @@ class MonsieurCuisine extends utils.Adapter {
     await this.removeLegacyObjects();
     return ctx;
   }
+  /**
+   * True if the object or one below it has `common.custom` (history, influxdb, …): such objects
+   * are never deleted automatically, so the user's settings are not lost.
+   *
+   * @param id object id relative to the instance
+   */
+  async hasCustomSettings(id) {
+    const full = `${this.namespace}.${id}`;
+    try {
+      const objs = await this.getForeignObjectsAsync(`${full}*`);
+      return Object.entries(objs).some(
+        ([oid, o]) => {
+          var _a;
+          return (oid === full || oid.startsWith(`${full}.`)) && !!(o == null ? void 0 : o.common) && Object.keys((_a = o.common.custom) != null ? _a : {}).length > 0;
+        }
+      );
+    } catch {
+      return true;
+    }
+  }
   /** 0.1.x had one device without a device object: remove exactly those own folders once. */
   async removeLegacyObjects() {
     if (this.legacyChecked) {
@@ -194,6 +215,12 @@ class MonsieurCuisine extends utils.Adapter {
     for (const id of import_states.LEGACY_CHANNELS) {
       const obj = await this.getObjectAsync(id).catch(() => null);
       if ((obj == null ? void 0 : obj.type) === "channel") {
+        if (await this.hasCustomSettings(id)) {
+          this.log.warn(
+            `Old states "${id}.*" of version 0.1 are kept because history or other custom settings are configured on them. Please move these settings to the new device folder and delete "${id}" by hand.`
+          );
+          continue;
+        }
         this.log.info(`Removing old states "${id}.*" of version 0.1 (now below the device object)`);
         await this.delObjectAsync(id, { recursive: true }).catch(
           (err) => this.log.warn(`Could not remove ${id}: ${err.message}`)
@@ -238,9 +265,7 @@ class MonsieurCuisine extends utils.Adapter {
   }
   // --- login flow (admin) --------------------------------------------------------
   async loginRequired(err) {
-    this.log.warn(
-      this.german ? `Neue Lidl-Anmeldung n\xF6tig (${err.message}). Bitte in den Adapter-Einstellungen neu anmelden.` : `New Lidl login required (${err.message}). Please log in again in the adapter settings.`
-    );
+    this.log.warn(`New Lidl login required (${err.message}). Please log in again in the adapter settings.`);
     await this.setStateChangedAsync("info.loginRequired", true, true);
     await this.setStateChangedAsync("info.connection", false, true);
   }
@@ -339,7 +364,7 @@ class MonsieurCuisine extends utils.Adapter {
       const name = (0, import_diagnosis.diagnosisFileName)(res);
       await this.writeFileAsync(this.namespace, `diagnose/${name}`, JSON.stringify(res, null, 1));
       this.log.info(`Diagnosis saved: ${name} (${res.frames.length} messages)`);
-      const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}`;
+      const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}&ns=${encodeURIComponent(this.namespace)}`;
       return { openUrl: url, window: "_blank", result: url };
     }
     return { error: `Unknown command ${command}` };
@@ -422,7 +447,7 @@ class MonsieurCuisine extends utils.Adapter {
           hexCommand: msg.hexCommand,
           extraInfo: msg.extraInfo
         })
-      );
+      ).catch((e) => this.log.debug(`debug.lastFrame: ${e.message}`));
     }
     if ((_a = this.diag) == null ? void 0 : _a.active) {
       this.diag.record(
@@ -453,6 +478,7 @@ class MonsieurCuisine extends utils.Adapter {
       return;
     }
     await this.set(p("info.online"), online);
+    await this.set(p("info.unreach"), !online);
     if (msg.deviceModel) {
       await this.set(p("info.model"), msg.deviceModel);
     }
@@ -510,7 +536,9 @@ class MonsieurCuisine extends utils.Adapter {
           this.log.debug(`Recipe ${id} loaded`);
           for (const c of this.devices.values()) {
             if (((_a2 = c.lastStatus) == null ? void 0 : _a2.recipeId) === id) {
-              void this.applyRecipe(c, c.lastStatus);
+              void this.applyRecipe(c, c.lastStatus).catch(
+                (e) => this.log.debug(`Recipe states: ${e.message}`)
+              );
             }
           }
         },

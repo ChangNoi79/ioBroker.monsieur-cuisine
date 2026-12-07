@@ -89,8 +89,12 @@ class MonsieurCuisine extends utils.Adapter {
             userId: () => this.session?.userId,
             companionAppId: () => this.session!.companionAppId,
             onStatus: st => this.handleMessage(st),
-            onConnection: c => void this.setStateChangedAsync('info.connection', c, true),
-            onLoginRequired: err => void this.loginRequired(err),
+            onConnection: c =>
+                void this.setStateChangedAsync('info.connection', c, true).catch(e =>
+                    this.log.debug(`info.connection: ${(e as Error).message}`),
+                ),
+            onLoginRequired: err =>
+                void this.loginRequired(err).catch(e => this.log.warn(`Login state: ${(e as Error).message}`)),
             log: this.log,
             timers: {
                 start: (cb, ms) => this.setTimeout(cb, ms),
@@ -103,18 +107,14 @@ class MonsieurCuisine extends utils.Adapter {
             this.live.start();
         } else {
             await this.setStateChangedAsync('info.loginRequired', true, true);
-            this.log.info(
-                this.german
-                    ? 'Noch nicht angemeldet. Bitte in den Adapter-Einstellungen bei Lidl anmelden.'
-                    : 'Not logged in yet. Please log in with Lidl in the adapter settings.',
-            );
+            this.log.info('Not logged in yet. Please log in with Lidl in the adapter settings.');
         }
     }
 
     private onUnload(callback: () => void): void {
         try {
             this.live?.stop();
-            void this.setState('info.connection', false, true);
+            void this.setState('info.connection', false, true).catch(() => undefined);
         } finally {
             callback();
         }
@@ -134,6 +134,7 @@ class MonsieurCuisine extends utils.Adapter {
                 continue;
             }
             await this.set(`${key}.info.online`, false);
+            await this.set(`${key}.info.unreach`, true);
             for (const [id, val] of Object.entries(OFFLINE_RESET)) {
                 await this.set(`${key}.${id}`, val);
             }
@@ -151,7 +152,7 @@ class MonsieurCuisine extends utils.Adapter {
                 native: {},
             } as ioBroker.SettableObject);
         }
-        if (!this.config.debugFrames) {
+        if (!this.config.debugFrames && !(await this.hasCustomSettings('debug'))) {
             await this.delObjectAsync('debug', { recursive: true }).catch(() => undefined);
         }
     }
@@ -191,6 +192,28 @@ class MonsieurCuisine extends utils.Adapter {
         return ctx;
     }
 
+    /**
+     * True if the object or one below it has `common.custom` (history, influxdb, …): such objects
+     * are never deleted automatically, so the user's settings are not lost.
+     *
+     * @param id object id relative to the instance
+     */
+    private async hasCustomSettings(id: string): Promise<boolean> {
+        const full = `${this.namespace}.${id}`;
+        try {
+            const objs = await this.getForeignObjectsAsync(`${full}*`);
+            return Object.entries(objs).some(
+                ([oid, o]) =>
+                    (oid === full || oid.startsWith(`${full}.`)) &&
+                    !!o?.common &&
+                    Object.keys((o.common as { custom?: Record<string, unknown> }).custom ?? {}).length > 0,
+            );
+        } catch {
+            // when in doubt keep the objects
+            return true;
+        }
+    }
+
     /** 0.1.x had one device without a device object: remove exactly those own folders once. */
     private async removeLegacyObjects(): Promise<void> {
         if (this.legacyChecked) {
@@ -200,6 +223,12 @@ class MonsieurCuisine extends utils.Adapter {
         for (const id of LEGACY_CHANNELS) {
             const obj = await this.getObjectAsync(id).catch(() => null);
             if (obj?.type === 'channel') {
+                if (await this.hasCustomSettings(id)) {
+                    this.log.warn(
+                        `Old states "${id}.*" of version 0.1 are kept because history or other custom settings are configured on them. Please move these settings to the new device folder and delete "${id}" by hand.`,
+                    );
+                    continue;
+                }
                 this.log.info(`Removing old states "${id}.*" of version 0.1 (now below the device object)`);
                 await this.delObjectAsync(id, { recursive: true }).catch(err =>
                     this.log.warn(`Could not remove ${id}: ${(err as Error).message}`),
@@ -251,11 +280,7 @@ class MonsieurCuisine extends utils.Adapter {
     // --- login flow (admin) --------------------------------------------------------
 
     private async loginRequired(err: Error): Promise<void> {
-        this.log.warn(
-            this.german
-                ? `Neue Lidl-Anmeldung nötig (${err.message}). Bitte in den Adapter-Einstellungen neu anmelden.`
-                : `New Lidl login required (${err.message}). Please log in again in the adapter settings.`,
-        );
+        this.log.warn(`New Lidl login required (${err.message}). Please log in again in the adapter settings.`);
         await this.setStateChangedAsync('info.loginRequired', true, true);
         await this.setStateChangedAsync('info.connection', false, true);
     }
@@ -358,7 +383,7 @@ class MonsieurCuisine extends utils.Adapter {
             const name = diagnosisFileName(res);
             await this.writeFileAsync(this.namespace, `diagnose/${name}`, JSON.stringify(res, null, 1));
             this.log.info(`Diagnosis saved: ${name} (${res.frames.length} messages)`);
-            const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}`;
+            const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}&ns=${encodeURIComponent(this.namespace)}`;
             return { openUrl: url, window: '_blank', result: url };
         }
         return { error: `Unknown command ${command}` };
@@ -461,7 +486,7 @@ class MonsieurCuisine extends utils.Adapter {
                     hexCommand: msg.hexCommand,
                     extraInfo: msg.extraInfo,
                 }),
-            );
+            ).catch(e => this.log.debug(`debug.lastFrame: ${(e as Error).message}`));
         }
         if (this.diag?.active) {
             // every model, also the ones not decoded yet: that is what the diagnosis is for
@@ -499,6 +524,7 @@ class MonsieurCuisine extends utils.Adapter {
             return;
         }
         await this.set(p('info.online'), online);
+        await this.set(p('info.unreach'), !online);
         if (msg.deviceModel) {
             await this.set(p('info.model'), msg.deviceModel);
         }
@@ -562,7 +588,9 @@ class MonsieurCuisine extends utils.Adapter {
                     this.log.debug(`Recipe ${id} loaded`);
                     for (const c of this.devices.values()) {
                         if (c.lastStatus?.recipeId === id) {
-                            void this.applyRecipe(c, c.lastStatus);
+                            void this.applyRecipe(c, c.lastStatus).catch(e =>
+                                this.log.debug(`Recipe states: ${(e as Error).message}`),
+                            );
                         }
                     }
                 },

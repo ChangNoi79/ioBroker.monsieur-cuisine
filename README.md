@@ -1,4 +1,5 @@
 ![Logo](admin/monsieur-cuisine.png)
+
 # ioBroker.monsieur-cuisine
 
 [![NPM version](https://img.shields.io/npm/v/iobroker.monsieur-cuisine.svg)](https://www.npmjs.com/package/iobroker.monsieur-cuisine)
@@ -18,9 +19,9 @@ provides it as ioBroker states: state (running, paused, done …), remaining tim
 temperature, speed and – when cooking a guided recipe – the current recipe step
 including its text. Several appliances in one account get one folder each.
 
-| Model | Status |
-|---|---|
-| Smart (MC3.0) | tested by the author |
+| Model           | Status                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Smart (MC3.0)   | tested by the author                                                                                                           |
 | Compact (MC0.5) | **not tested by the author** – feedback welcome; guided recipes on the Compact are untested, "finished" is derived (see below) |
 
 Appliance and manufacturer: [Monsieur Cuisine by Lidl](https://www.monsieur-cuisine.com)
@@ -57,14 +58,14 @@ redirect silently. A small **bookmark helper** reads it for you.
 Once:
 
 1. Open the adapter settings and click **Open bookmark helper (once)**.
-2. Drag the button **MC-Code holen** into your browser's bookmarks bar.
+2. Drag the button **Get MC code** into your browser's bookmarks bar.
 
 Login:
 
 1. Click **1. Create Lidl login link**. The Lidl login page opens.
 2. Log in with your Lidl account (password, SMS code). Ending up on the login
    page again afterwards is normal.
-3. On the Lidl page click the bookmark **MC-Code holen**. It shows the redirect
+3. On the Lidl page click the bookmark **Get MC code**. It shows the redirect
    address and copies it to the clipboard ("✓ Copied"). The button
    **Copy address** copies it again if needed.
 4. Paste it into **2. Paste redirect address** and click **3. Log in**.
@@ -83,32 +84,33 @@ After that the adapter keeps the session alive on its own. If this ever fails,
 
 Account:
 
-| State | Meaning |
-|---|---|
-| `info.connection` | Live stream to the cloud is connected |
-| `info.loginRequired` | A new Lidl login is required |
+| State                | Meaning                               |
+| -------------------- | ------------------------------------- |
+| `info.connection`    | Live stream to the cloud is connected |
+| `info.loginRequired` | A new Lidl login is required          |
 
 Per appliance below a device folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`
 (model plus a short code derived from the device id; it never changes and does
 not contain the serial number). The folder name shows the name you gave the
 appliance in the app.
 
-| State | Meaning |
-|---|---|
-| `<device>.info.online` | The device reports itself online |
-| `<device>.info.model`, `<device>.info.name` | Model and name reported by the cloud |
-| `<device>.status.state` | prepare / pause / running / done / stop / … |
-| `<device>.status.running` | Device is cooking right now |
-| `<device>.status.finished` | Becomes `true` when the device reports *done*, `false` on the next start |
-| `<device>.status.stepFinished` | A recipe step is finished |
-| `<device>.status.mode` | Operating mode (incl. `clean` for the cleaning program) |
-| `<device>.status.targetTemperature` | Target temperature in °C |
-| `<device>.status.speed`, `<device>.status.direction` | Speed and direction |
-| `<device>.status.remainingTime`, `.elapsedTime`, `.totalTime` | Times in seconds |
-| `<device>.status.remainingTimeText` | Remaining time as mm:ss |
-| `<device>.status.preheat`, `.scaleActive`, `.turbo` | Flags |
-| `<device>.status.lastUpdate` | Time of the last message |
-| `<device>.recipe.*` | Recipe id, name, image, serving size, step number, total steps, step text and name |
+| State                                                         | Meaning                                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `<device>.info.online`                                        | The device reports itself online                                                   |
+| `<device>.info.unreach`                                       | Inverse of `info.online` (for maintenance views)                                   |
+| `<device>.info.model`, `<device>.info.name`                   | Model and name reported by the cloud                                               |
+| `<device>.status.state`                                       | prepare / pause / running / done / stop / …                                        |
+| `<device>.status.running`                                     | Device is cooking right now                                                        |
+| `<device>.status.finished`                                    | Becomes `true` when the device reports _done_, `false` on the next start           |
+| `<device>.status.stepFinished`                                | A recipe step is finished                                                          |
+| `<device>.status.mode`                                        | Operating mode (incl. `clean` for the cleaning program)                            |
+| `<device>.status.targetTemperature`                           | Target temperature in °C                                                           |
+| `<device>.status.speed`, `<device>.status.direction`          | Speed and direction                                                                |
+| `<device>.status.remainingTime`, `.elapsedTime`, `.totalTime` | Times in seconds                                                                   |
+| `<device>.status.remainingTimeText`                           | Remaining time as mm:ss                                                            |
+| `<device>.status.preheat`, `.scaleActive`, `.turbo`           | Flags                                                                              |
+| `<device>.status.lastUpdate`                                  | Time of the last message                                                           |
+| `<device>.recipe.*`                                           | Recipe id, name, image, serving size, step number, total steps, step text and name |
 
 The device does **not** report the actual temperature, weight, lid state or
 error codes (Smart).
@@ -119,12 +121,15 @@ otherwise it is treated as stopped. What the Compact reports when stopped by han
 is not confirmed yet – feedback welcome.
 
 ### Own recipes
+
 The adapter can create your own recipes in your Monsieur Cuisine account, with machine
 settings per step (manual cooking with time, temperature, speed and reverse rotation, or
 the scale). Send the recipe from a script:
 
 ```js
-sendTo('monsieur-cuisine.0', 'createRecipe', { recipe: { /* see examples/kirschragout.json */ } }, res => log(res.result));
+sendTo('monsieur-cuisine.0', 'createRecipe', { recipe: {/* see examples/kirschragout.json */} }, res =>
+    log(res.result),
+);
 ```
 
 Commands: `previewRecipe` (readable check, uploads nothing), `createRecipe` (new draft, or
@@ -137,6 +142,7 @@ category and status. Write format adopted from
 [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine).
 
 ### Help to support your model
+
 The Smart (MC3.0) and – untested – the Compact (MC0.5) are decoded so far. Owners of other models can help
 without any technical knowledge: in the adapter settings click **Start diagnosis**, do the
 step shown on the appliance (water only, about 10 minutes) and click **Step done – next**
@@ -145,39 +151,52 @@ report it on GitHub. The file contains only cooking values: user id, device id, 
 number, device name and tokens are removed. The adapter never sends anything on its own.
 
 ## Changelog
+
 <!--
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
-* (Christian Hofmann) admin 7.6.20 or newer required; releases are built with Node.js 24
+
+- (Christian Hofmann) the bookmark is now called **"Get MC code"** (an existing bookmark "MC-Code holen" keeps working); the bookmark helper page is English first
+- (Christian Hofmann) log messages are English only; `info.unreach` added (role `indicator.maintenance.unreach`), `info.online` now has role `indicator`; `debug.lastFrame` is of type string
+- (Christian Hofmann) old states are only removed when no history or other custom settings are configured on them
+- (Christian Hofmann) diagnosis page works for every instance, not only `.0`
+- (Christian Hofmann) new adapter icon
+- (Christian Hofmann) admin 7.6.20 or newer required; releases are built with Node.js 24
 
 ### 0.2.1 (2026-12-07)
-* (Christian Hofmann) all timers run through the adapter (cleared on unload), waits use `adapter.delay()`
-* (Christian Hofmann) admin 7.6.17 or newer required, tests also with Node.js 26, CI and Dependabot updated for the ioBroker repository checker, releases are published by GitHub Actions (trusted publishing)
-* (Christian Hofmann) fix: at adapter start the values of the last run (e.g. state "running", remaining time) stayed until the appliance sent something; they are now reset and `info.online` is false until the first message (#8)
+
+- (Christian Hofmann) all timers run through the adapter (cleared on unload), waits use `adapter.delay()`
+- (Christian Hofmann) admin 7.6.17 or newer required, tests also with Node.js 26, CI and Dependabot updated for the ioBroker repository checker, releases are published by GitHub Actions (trusted publishing)
+- (Christian Hofmann) fix: at adapter start the values of the last run (e.g. state "running", remaining time) stayed until the appliance sent something; they are now reset and `info.online` is false until the first message (#8)
 
 ### 0.2.0 (2026-12-06)
-* (Christian Hofmann) **Breaking – changed states:** every appliance now has its own folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`. Old → new: `status.*` → `<device>.status.*`, `recipe.*` → `<device>.recipe.*`, `device.online/model/name` → `<device>.info.online/model/name`. The names below `status` and `recipe` are unchanged. `info.connection`, `info.loginRequired` and `debug.lastFrame` stay where they are. The old folders `device`, `status` and `recipe` are removed automatically. **Please adjust scripts, Blockly and visualisations.**
-* (Christian Hofmann) **Bookmark "MC-Code holen":** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.
-* (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
-* (Christian Hofmann) several appliances per account
-* (Christian Hofmann) fix: `status.elapsedTime` showed the remaining time during a countdown
-* (Christian Hofmann) fix: a late "running" message right after "done" could set the state back to running (`finished` false). Older messages are now dropped (device time in the message), messages are processed strictly in order, and when the appliance goes offline `state` and `remainingTime` are reset as well (covered by tests, not yet verified with a running appliance)
-* (Christian Hofmann) the device name shows the model ("Monsieur Cuisine Smart") instead of the factory name with the serial number
+
+- (Christian Hofmann) **Breaking – changed states:** every appliance now has its own folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`. Old → new: `status.*` → `<device>.status.*`, `recipe.*` → `<device>.recipe.*`, `device.online/model/name` → `<device>.info.online/model/name`. The names below `status` and `recipe` are unchanged. `info.connection`, `info.loginRequired` and `debug.lastFrame` stay where they are. The old folders `device`, `status` and `recipe` are removed automatically. **Please adjust scripts, Blockly and visualisations.**
+- (Christian Hofmann) **Bookmark "MC-Code holen":** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.
+- (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
+- (Christian Hofmann) several appliances per account
+- (Christian Hofmann) fix: `status.elapsedTime` showed the remaining time during a countdown
+- (Christian Hofmann) fix: a late "running" message right after "done" could set the state back to running (`finished` false). Older messages are now dropped (device time in the message), messages are processed strictly in order, and when the appliance goes offline `state` and `remainingTime` are reset as well (covered by tests, not yet verified with a running appliance)
+- (Christian Hofmann) the device name shows the model ("Monsieur Cuisine Smart") instead of the factory name with the serial number
 
 ### 0.1.1 (2026-12-06)
-* (Christian Hofmann) republished release of 0.1.0 without code changes
+
+- (Christian Hofmann) republished release of 0.1.0 without code changes
 
 ### 0.1.0 (2026-12-06)
-* (Christian Hofmann) initial release
-* (Christian Hofmann) live status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)
-* (Christian Hofmann) guided recipes: step number, step text and name, also for own recipes
-* (Christian Hofmann) Lidl login with the bookmark helper "MC-Code holen"
-* (Christian Hofmann) create and update own recipes from scripts (sendTo)
-* (Christian Hofmann) guided, anonymized diagnosis for owners of other models
+
+- (Christian Hofmann) initial release
+- (Christian Hofmann) live status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)
+- (Christian Hofmann) guided recipes: step number, step text and name, also for own recipes
+- (Christian Hofmann) Lidl login with the bookmark helper "MC-Code holen"
+- (Christian Hofmann) create and update own recipes from scripts (sendTo)
+- (Christian Hofmann) guided, anonymized diagnosis for owners of other models
 
 ## License
+
 MIT License
 
 Copyright (c) 2026 Christian Hofmann <nextgen.ai.advisory@gmail.com>

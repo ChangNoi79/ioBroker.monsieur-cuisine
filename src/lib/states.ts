@@ -35,7 +35,10 @@ const st = (
 /** States below each device object `<device>.` (ids relative to it). */
 export const DEVICE_STATE_DEFS: StateDef[] = [
     ch('info', 'Device information', 'Geräteinformation'),
-    st('info.online', 'boolean', 'indicator.reachable', 'Device online', 'Gerät online', { def: false }),
+    st('info.online', 'boolean', 'indicator', 'Device online', 'Gerät online', { def: false }),
+    st('info.unreach', 'boolean', 'indicator.maintenance.unreach', 'Device not reachable', 'Gerät nicht erreichbar', {
+        def: true,
+    }),
     st('info.model', 'string', 'info.model', 'Model', 'Modell'),
     st('info.name', 'string', 'info.name', 'Name', 'Name'),
 
@@ -107,7 +110,7 @@ export const OFFLINE_RESET: Record<string, ioBroker.StateValue> = {
 /** Account-wide states (info.* comes from io-package instanceObjects). */
 export const ACCOUNT_STATE_DEFS: StateDef[] = [
     ch('debug', 'Debug', 'Fehlersuche'),
-    st('debug.lastFrame', 'json', 'json', 'Last raw message', 'Letzte Rohmeldung'),
+    st('debug.lastFrame', 'string', 'json', 'Last raw message', 'Letzte Rohmeldung'),
 ];
 
 /** Folders of 0.1.x (one device, no device object) – removed after the switch to device objects. */

@@ -58,7 +58,7 @@ class LiveConnection {
     this.running = true;
     this.first = true;
     this.delay = this.retryStartMs;
-    void this.connect();
+    void this.connect().catch((err) => this.o.log.warn(`Live: ${err.message}`));
   }
   stop() {
     var _a;
@@ -191,7 +191,7 @@ class LiveConnection {
     this.retryTimer = this.o.timers.start(() => {
       this.retryTimer = void 0;
       if (this.running) {
-        void this.connect();
+        void this.connect().catch((err2) => this.o.log.warn(`Live: ${err2.message}`));
       }
     }, wait);
   }
