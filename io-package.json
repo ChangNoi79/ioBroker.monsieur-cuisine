@@ -59,15 +59,15 @@
     "desc": {
       "en": "Live status of the Lidl Monsieur Cuisine Smart (MC3.0) and Compact (MC0.5) via the Tecpal cloud",
       "de": "Live-Status des Lidl Monsieur Cuisine Smart (MC3.0) und Compact (MC0.5) über die Tecpal-Cloud",
-      "ru": "Текущий статус Lidl Monsieur Cuisine Smart (MC3.0) через облако Tecpal",
-      "pt": "Status ao vivo do Lidl Monsieur Cuisine Smart (MC3.0) através da nuvem Tecpal",
-      "nl": "Live status van de Lidl Monsieur Cuisine Smart (MC3.0) via de Tecpal-cloud",
-      "fr": "Statut en direct du Lidl Monsieur Cuisine Smart (MC3.0) via le cloud Tecpal",
-      "it": "Stato in tempo reale di Lidl Monsieur Cuisine Smart (MC3.0) tramite il cloud Tecpal",
-      "es": "Estado en vivo del Lidl Monsieur Cuisine Smart (MC3.0) a través de la nube de Tecpal",
-      "pl": "Status na żywo Lidl Monsieur Cuisine Smart (MC3.0) za pośrednictwem chmury Tecpal",
-      "uk": "Актуальний статус Lidl Monsieur Cuisine Smart (MC3.0) через хмару Tecpal",
-      "zh-cn": "通过 Tecpal 云查看 Lidl Monsieur Cuisine Smart (MC3.0) 的实时状态"
+      "ru": "Текущий статус Lidl Monsieur Cuisine Smart (MC3.0) и Compact (MC0.5) через облако Tecpal",
+      "pt": "Status ao vivo do Lidl Monsieur Cuisine Smart (MC3.0) e Compact (MC0.5) através da nuvem Tecpal",
+      "nl": "Live status van de Lidl Monsieur Cuisine Smart (MC3.0) en Compact (MC0.5) via de Tecpal-cloud",
+      "fr": "Statut en direct du Lidl Monsieur Cuisine Smart (MC3.0) et Compact (MC0.5) via le cloud Tecpal",
+      "it": "Stato in tempo reale di Lidl Monsieur Cuisine Smart (MC3.0) e Compact (MC0.5) tramite il cloud Tecpal",
+      "es": "Estado en vivo del Lidl Monsieur Cuisine Smart (MC3.0) y Compact (MC0.5) a través de la nube de Tecpal",
+      "pl": "Status na żywo Lidl Monsieur Cuisine Smart (MC3.0) i Compact (MC0.5) za pośrednictwem chmury Tecpal",
+      "uk": "Актуальний статус Lidl Monsieur Cuisine Smart (MC3.0) і Compact (MC0.5) через хмару Tecpal",
+      "zh-cn": "通过 Tecpal 云查看 Lidl Monsieur Cuisine Smart (MC3.0) 和 Compact (MC0.5) 的实时状态"
     },
     "authors": [
       "Christian Hofmann <nextgen.ai.advisory@gmail.com>"
