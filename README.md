@@ -159,7 +159,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
 
 ### **WORK IN PROGRESS**
 
-- (Christian Hofmann) the bookmark is now called **"Get MC code"** (an existing bookmark "MC-Code holen" keeps working); the bookmark helper page is English first
+- (Christian Hofmann) the bookmark is now called **"Get MC code"** (an existing bookmark keeps working); the bookmark helper page is English first
 - (Christian Hofmann) log messages are English only; `info.unreach` added (role `indicator.maintenance.unreach`), `info.online` now has role `indicator`; `debug.lastFrame` is of type string
 - (Christian Hofmann) old states are only removed when no history or other custom settings are configured on them
 - (Christian Hofmann) diagnosis page works for every instance, not only `.0`
@@ -175,25 +175,14 @@ number, device name and tokens are removed. The adapter never sends anything on 
 ### 0.2.0 (2026-12-06)
 
 - (Christian Hofmann) **Breaking – changed states:** every appliance now has its own folder, e.g. `monsieur-cuisine.0.MC3_0_a1b2c3`. Old → new: `status.*` → `<device>.status.*`, `recipe.*` → `<device>.recipe.*`, `device.online/model/name` → `<device>.info.online/model/name`. The names below `status` and `recipe` are unchanged. `info.connection`, `info.loginRequired` and `debug.lastFrame` stay where they are. The old folders `device`, `status` and `recipe` are removed automatically. **Please adjust scripts, Blockly and visualisations.**
-- (Christian Hofmann) **Bookmark "MC-Code holen":** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.
+- (Christian Hofmann) **Bookmark helper:** new button "Copy address". Drag the bookmark from the adapter settings into the bookmarks bar **again** (replace the old one) to get it.
 - (Christian Hofmann) Monsieur Cuisine Compact (MC0.5): live status (not tested by the author, based on ha-monsieur-cuisine PR 7 by giuseppe-falco)
 - (Christian Hofmann) several appliances per account
 - (Christian Hofmann) fix: `status.elapsedTime` showed the remaining time during a countdown
 - (Christian Hofmann) fix: a late "running" message right after "done" could set the state back to running (`finished` false). Older messages are now dropped (device time in the message), messages are processed strictly in order, and when the appliance goes offline `state` and `remainingTime` are reset as well (covered by tests, not yet verified with a running appliance)
 - (Christian Hofmann) the device name shows the model ("Monsieur Cuisine Smart") instead of the factory name with the serial number
 
-### 0.1.1 (2026-12-06)
-
-- (Christian Hofmann) republished release of 0.1.0 without code changes
-
-### 0.1.0 (2026-12-06)
-
-- (Christian Hofmann) initial release
-- (Christian Hofmann) live status of the Monsieur Cuisine smart (MC3.0): state, remaining time, temperature, speed, direction, mode (incl. cleaning program)
-- (Christian Hofmann) guided recipes: step number, step text and name, also for own recipes
-- (Christian Hofmann) Lidl login with the bookmark helper "MC-Code holen"
-- (Christian Hofmann) create and update own recipes from scripts (sendTo)
-- (Christian Hofmann) guided, anonymized diagnosis for owners of other models
+Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 ## License
 
