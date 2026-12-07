@@ -32,6 +32,8 @@ export interface LiveOptions {
 export const LIVE_WATCHDOG_MS = 15 * 60_000;
 export const LIVE_RETRY_START_MS = 5_000;
 export const LIVE_RETRY_MAX_MS = 300_000;
+/** A connection that lasted at least this long counts as stable, the next wait starts short again. */
+export const LIVE_STABLE_MS = 60_000;
 
 export class LiveConnection {
     private stream?: StreamHandle;
@@ -45,6 +47,7 @@ export class LiveConnection {
     private readonly retryStartMs: number;
     private readonly retryMaxMs: number;
     private errorsInRow = 0;
+    private connectedAt: number | undefined;
 
     constructor(private readonly o: LiveOptions) {
         this.watchdogMs = o.watchdogMs ?? LIVE_WATCHDOG_MS;
@@ -133,6 +136,7 @@ export class LiveConnection {
         }
         this.first = false;
         this.o.log.debug('Live: connecting');
+        this.connectedAt = Date.now();
         this.armWatchdog(gen);
         try {
             this.stream = this.o.open(
@@ -145,7 +149,6 @@ export class LiveConnection {
                             return;
                         }
                         this.armWatchdog(gen);
-                        this.delay = this.retryStartMs;
                         this.errorsInRow = 0;
                         this.o.onConnection(true);
                         this.o.onStatus(status);
@@ -180,14 +183,16 @@ export class LiveConnection {
         if (!this.running) {
             return;
         }
-        let wait: number;
-        if (clean) {
-            this.o.log.debug('Live: stream ended, reconnecting');
+        // short connections (clean or not) wait longer and longer, so the cloud is not hammered
+        if (this.connectedAt && Date.now() - this.connectedAt >= LIVE_STABLE_MS) {
             this.delay = this.retryStartMs;
-            wait = this.retryStartMs;
+        }
+        this.connectedAt = undefined;
+        const wait = this.delay;
+        if (clean) {
+            this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(wait / 1000)} s`);
         } else {
             this.errorsInRow++;
-            wait = this.delay;
             const msg = `Live: stream error (${err?.message ?? 'unknown'}), retry in ${Math.round(wait / 1000)} s`;
             // a single error is normal (e.g. server closing the connection), repeated ones are worth a warning
             if (this.errorsInRow >= 3) {
@@ -195,8 +200,8 @@ export class LiveConnection {
             } else {
                 this.o.log.debug(msg);
             }
-            this.delay = Math.min(this.delay * 2, this.retryMaxMs);
         }
+        this.delay = Math.min(this.delay * 2, this.retryMaxMs);
         this.retryTimer = this.o.timers.start(() => {
             this.retryTimer = undefined;
             if (this.running) {

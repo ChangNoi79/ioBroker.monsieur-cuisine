@@ -163,6 +163,9 @@ number, device name and tokens are removed. The adapter never sends anything on 
 - (Christian Hofmann) log messages are English only; `info.unreach` added (role `indicator.maintenance.unreach`), `info.online` now has role `indicator`; `debug.lastFrame` is of type string
 - (Christian Hofmann) old states are only removed when no history or other custom settings are configured on them
 - (Christian Hofmann) diagnosis page works for every instance, not only `.0`
+- (Christian Hofmann) names of all states in 11 languages; `status.remainingTime` has role `value.timer`, `status.totalTime` has role `value`
+- (Christian Hofmann) reconnects to the cloud wait longer (5, 10, 20 s …) when connections last less than a minute
+- (Christian Hofmann) diagnosis files are now called `mc-diagnosis-…json` in the folder `diagnosis`
 - (Christian Hofmann) new adapter icon
 - (Christian Hofmann) admin 7.6.20 or newer required; releases are built with Node.js 24
 

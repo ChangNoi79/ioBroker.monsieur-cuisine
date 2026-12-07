@@ -1,6 +1,16 @@
-/** Object definitions of all channels and states (names de/en, the rest falls back to en). */
+/** Object definitions of all channels and states (names in all 11 admin languages). */
 
-type Name = { en: string; de: string };
+import { NAME_TRANSLATIONS, type OtherLang } from './names';
+
+type Name = { en: string; de: string } & Partial<Record<OtherLang, string>>;
+
+/**
+ * Builds the name object: en and de given here, the other languages from names.ts.
+ *
+ * @param en English name
+ * @param de German name
+ */
+const name = (en: string, de: string): Name => ({ en, de, ...NAME_TRANSLATIONS[en] });
 
 export interface StateDef {
     id: string;
@@ -17,7 +27,7 @@ export interface StateDef {
     };
 }
 
-const ch = (id: string, en: string, de: string): StateDef => ({ id, type: 'channel', common: { name: { en, de } } });
+const ch = (id: string, en: string, de: string): StateDef => ({ id, type: 'channel', common: { name: name(en, de) } });
 
 const st = (
     id: string,
@@ -29,7 +39,7 @@ const st = (
 ): StateDef => ({
     id,
     type: 'state',
-    common: { name: { en, de }, type, role, read: true, write: false, ...extra },
+    common: { name: name(en, de), type, role, read: true, write: false, ...extra },
 });
 
 /** States below each device object `<device>.` (ids relative to it). */
@@ -68,10 +78,10 @@ export const DEVICE_STATE_DEFS: StateDef[] = [
     }),
     st('status.speed', 'number', 'value', 'Speed level', 'Stufe'),
     st('status.direction', 'string', 'text', 'Direction (right/left)', 'Drehrichtung (right/left)'),
-    st('status.remainingTime', 'number', 'value.interval', 'Remaining time', 'Restzeit', { unit: 's' }),
+    st('status.remainingTime', 'number', 'value.timer', 'Remaining time', 'Restzeit', { unit: 's' }),
     st('status.remainingTimeText', 'string', 'text', 'Remaining time (mm:ss)', 'Restzeit (mm:ss)'),
     st('status.elapsedTime', 'number', 'value.interval', 'Elapsed time', 'Verstrichene Zeit', { unit: 's' }),
-    st('status.totalTime', 'number', 'value.interval', 'Total time', 'Gesamtzeit', { unit: 's' }),
+    st('status.totalTime', 'number', 'value', 'Total time', 'Gesamtzeit', { unit: 's' }),
     st(
         'status.countdown',
         'boolean',

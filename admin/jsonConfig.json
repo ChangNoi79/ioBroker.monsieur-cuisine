@@ -6,7 +6,12 @@
             "type": "header",
             "text": "Lidl login",
             "size": 3,
-            "newLine": true
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
         },
         "_loginHelp": {
             "type": "staticText",
@@ -76,7 +81,12 @@
             "type": "header",
             "text": "Settings",
             "size": 3,
-            "newLine": true
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
         },
         "country": {
             "type": "text",
@@ -114,7 +124,12 @@
             "type": "header",
             "text": "Diagnosis for other models",
             "size": 3,
-            "newLine": true
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
         },
         "_diagHelp": {
             "type": "staticText",

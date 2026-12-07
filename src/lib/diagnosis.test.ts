@@ -96,7 +96,7 @@ describe('diagnosis recorder', () => {
         expect(r.finished).to.equal(true);
         r.record(frame({ late: true }));
         const res = r.result()!;
-        expect(res).to.include({ format: 'mc-diagnose-1', adapterVersion: '0.0.1', finished: true, truncated: false });
+        expect(res).to.include({ format: 'mc-diagnosis-1', adapterVersion: '0.0.1', finished: true, truncated: false });
         expect(res.models).to.deep.equal(['MC2.0']);
         expect(res.frames.map(f => [f.t, f.step])).to.deep.equal([
             [1000, 1],
@@ -104,7 +104,7 @@ describe('diagnosis recorder', () => {
         ]);
         expect(res.steps).to.have.length(9);
         expect(res.steps.filter(s => s.skipped).map(s => s.id)).to.deep.equal(['turbo', 'recipe']);
-        expect(diagnosisFileName(res)).to.match(/^mc-diagnose-MC2\.0-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+        expect(diagnosisFileName(res)).to.match(/^mc-diagnosis-MC2\.0-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
     });
 
     it('next without start, early stop, limits', () => {

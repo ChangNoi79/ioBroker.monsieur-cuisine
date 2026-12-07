@@ -178,7 +178,7 @@ describe('LiveConnection', () => {
         t.live.stop();
     });
 
-    it('backs off on errors: 5, 10, 20 s … max 300 s, and resets after a message', async () => {
+    it('backs off on errors: 5, 10, 20 s … max 300 s, and resets after a stable minute', async () => {
         const t = setup();
         t.live.start();
         await clock.tickAsync(0);
@@ -195,9 +195,30 @@ describe('LiveConnection', () => {
         }
         expect(waits).to.deep.equal([5, 10, 20, 40, 80, 160, 300, 300]);
         t.opens.at(-1)!.h.onData(emptyDeviceStatus());
+        await clock.tickAsync(60_000);
         t.opens.at(-1)!.h.onEnd(new Error('boom'));
         await clock.tickAsync(5000);
         expect(t.opens).to.have.length(10);
+        t.live.stop();
+    });
+
+    it('backs off when the cloud closes the stream cleanly right after connecting', async () => {
+        const t = setup();
+        t.live.start();
+        await clock.tickAsync(0);
+        const waits: number[] = [];
+        for (let i = 0; i < 4; i++) {
+            const before = t.opens.length;
+            t.opens.at(-1)!.h.onData(emptyDeviceStatus());
+            t.opens.at(-1)!.h.onEnd();
+            let waited = 0;
+            while (t.opens.length === before) {
+                await clock.tickAsync(1000);
+                waited += 1000;
+            }
+            waits.push(waited / 1000);
+        }
+        expect(waits).to.deep.equal([5, 10, 20, 40]);
         t.live.stop();
     });
 

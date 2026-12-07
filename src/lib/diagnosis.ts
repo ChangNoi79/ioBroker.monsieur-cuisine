@@ -8,7 +8,7 @@
 
 import type { DeviceStatus } from './grpc';
 
-export const DIAG_FORMAT = 'mc-diagnose-1';
+export const DIAG_FORMAT = 'mc-diagnosis-1';
 export const DIAG_MAX_FRAMES = 5000;
 export const DIAG_MAX_MS = 30 * 60_000;
 
@@ -298,12 +298,12 @@ export class DiagnosisRecorder {
 }
 
 /**
- * File name like mc-diagnose-MC2.0-2026-12-06-2105.json (only safe characters).
+ * File name like mc-diagnosis-MC2.0-2026-12-06-2105.json (only safe characters).
  *
  * @param result diagnosis document
  */
 export function diagnosisFileName(result: DiagResult): string {
     const model = (result.models[0] || 'unknown').replace(/[^A-Za-z0-9._-]/g, '');
     const stamp = result.createdAt.slice(0, 16).replace('T', '-').replace(':', '');
-    return `mc-diagnose-${model}-${stamp}.json`;
+    return `mc-diagnosis-${model}-${stamp}.json`;
 }

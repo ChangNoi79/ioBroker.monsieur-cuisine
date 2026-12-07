@@ -20,6 +20,7 @@ var live_exports = {};
 __export(live_exports, {
   LIVE_RETRY_MAX_MS: () => LIVE_RETRY_MAX_MS,
   LIVE_RETRY_START_MS: () => LIVE_RETRY_START_MS,
+  LIVE_STABLE_MS: () => LIVE_STABLE_MS,
   LIVE_WATCHDOG_MS: () => LIVE_WATCHDOG_MS,
   LiveConnection: () => LiveConnection
 });
@@ -28,6 +29,7 @@ var import_session = require("./session");
 const LIVE_WATCHDOG_MS = 15 * 6e4;
 const LIVE_RETRY_START_MS = 5e3;
 const LIVE_RETRY_MAX_MS = 3e5;
+const LIVE_STABLE_MS = 6e4;
 class LiveConnection {
   constructor(o) {
     this.o = o;
@@ -48,6 +50,7 @@ class LiveConnection {
   retryStartMs;
   retryMaxMs;
   errorsInRow = 0;
+  connectedAt;
   get isRunning() {
     return this.running;
   }
@@ -125,6 +128,7 @@ class LiveConnection {
     }
     this.first = false;
     this.o.log.debug("Live: connecting");
+    this.connectedAt = Date.now();
     this.armWatchdog(gen);
     try {
       this.stream = this.o.open(
@@ -137,7 +141,6 @@ class LiveConnection {
               return;
             }
             this.armWatchdog(gen);
-            this.delay = this.retryStartMs;
             this.errorsInRow = 0;
             this.o.onConnection(true);
             this.o.onStatus(status);
@@ -172,22 +175,23 @@ class LiveConnection {
     if (!this.running) {
       return;
     }
-    let wait;
-    if (clean) {
-      this.o.log.debug("Live: stream ended, reconnecting");
+    if (this.connectedAt && Date.now() - this.connectedAt >= LIVE_STABLE_MS) {
       this.delay = this.retryStartMs;
-      wait = this.retryStartMs;
+    }
+    this.connectedAt = void 0;
+    const wait = this.delay;
+    if (clean) {
+      this.o.log.debug(`Live: stream ended, reconnecting in ${Math.round(wait / 1e3)} s`);
     } else {
       this.errorsInRow++;
-      wait = this.delay;
       const msg = `Live: stream error (${(_a = err == null ? void 0 : err.message) != null ? _a : "unknown"}), retry in ${Math.round(wait / 1e3)} s`;
       if (this.errorsInRow >= 3) {
         this.o.log.warn(msg);
       } else {
         this.o.log.debug(msg);
       }
-      this.delay = Math.min(this.delay * 2, this.retryMaxMs);
     }
+    this.delay = Math.min(this.delay * 2, this.retryMaxMs);
     this.retryTimer = this.o.timers.start(() => {
       this.retryTimer = void 0;
       if (this.running) {
@@ -200,6 +204,7 @@ class LiveConnection {
 0 && (module.exports = {
   LIVE_RETRY_MAX_MS,
   LIVE_RETRY_START_MS,
+  LIVE_STABLE_MS,
   LIVE_WATCHDOG_MS,
   LiveConnection
 });

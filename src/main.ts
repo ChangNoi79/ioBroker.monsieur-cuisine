@@ -397,9 +397,9 @@ class MonsieurCuisine extends utils.Adapter {
         if (command === 'diagDownload') {
             const res = this.diag.result()!;
             const name = diagnosisFileName(res);
-            await this.writeFileAsync(this.namespace, `diagnose/${name}`, JSON.stringify(res, null, 1));
+            await this.writeFileAsync(this.namespace, `diagnosis/${name}`, JSON.stringify(res, null, 1));
             this.log.info(`Diagnosis saved: ${name} (${res.frames.length} messages)`);
-            const url = `/adapter/monsieur-cuisine/diagnose.html?f=${encodeURIComponent(name)}&ns=${encodeURIComponent(this.namespace)}`;
+            const url = `/adapter/monsieur-cuisine/diagnosis.html?f=${encodeURIComponent(name)}&ns=${encodeURIComponent(this.namespace)}`;
             return { openUrl: url, window: '_blank', result: url };
         }
         return { error: `Unknown command ${command}` };

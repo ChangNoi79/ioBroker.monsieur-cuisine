@@ -123,7 +123,16 @@
       "common": {
         "name": {
           "en": "Information",
-          "de": "Information"
+          "de": "Information",
+          "ru": "Информация",
+          "pt": "Informação",
+          "nl": "Informatie",
+          "fr": "Informations",
+          "it": "Informazioni",
+          "es": "Información",
+          "pl": "Informacje",
+          "uk": "Інформація",
+          "zh-cn": "信息"
         }
       },
       "native": {}
@@ -135,7 +144,16 @@
         "role": "indicator.connected",
         "name": {
           "en": "Cloud live stream connected",
-          "de": "Cloud-Livestream verbunden"
+          "de": "Cloud-Livestream verbunden",
+          "ru": "Облачный поток подключён",
+          "pt": "Transmissão ao vivo da nuvem ligada",
+          "nl": "Cloud-livestream verbonden",
+          "fr": "Flux en direct du cloud connecté",
+          "it": "Streaming live dal cloud connesso",
+          "es": "Transmisión en vivo de la nube conectada",
+          "pl": "Strumień na żywo z chmury połączony",
+          "uk": "Хмарний потік підключено",
+          "zh-cn": "云端实时数据流已连接"
         },
         "type": "boolean",
         "read": true,
@@ -151,7 +169,16 @@
         "role": "indicator.maintenance",
         "name": {
           "en": "New Lidl login required",
-          "de": "Neue Lidl-Anmeldung nötig"
+          "de": "Neue Lidl-Anmeldung nötig",
+          "ru": "Требуется новый вход в Lidl",
+          "pt": "É necessário um novo login Lidl",
+          "nl": "Nieuwe Lidl-aanmelding vereist",
+          "fr": "Nouvelle connexion Lidl requise",
+          "it": "Nuovo accesso Lidl richiesto",
+          "es": "Se requiere un nuevo inicio de sesión de Lidl",
+          "pl": "Wymagane ponowne logowanie do Lidl",
+          "uk": "Потрібен новий вхід у Lidl",
+          "zh-cn": "需要重新登录 Lidl"
         },
         "type": "boolean",
         "read": true,

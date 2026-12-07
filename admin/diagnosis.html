@@ -43,7 +43,7 @@
 
   var name = new URLSearchParams(location.search).get('f') || '';
   var summary = document.getElementById('summary');
-  if (!/^mc-diagnose-[A-Za-z0-9._-]+\.json$/.test(name)) {
+  if (!/^mc-diagnosis-[A-Za-z0-9._-]+\.json$/.test(name)) {
     summary.innerHTML = '<span class="error"></span>';
     summary.firstChild.textContent = t('Keine Diagnose-Datei angegeben.', 'No diagnosis file given.');
     return;
@@ -52,7 +52,7 @@
   if (!/^monsieur-cuisine\.\d+$/.test(ns)) {
     ns = 'monsieur-cuisine.0';
   }
-  fetch('/files/' + ns + '/diagnose/' + encodeURIComponent(name), { credentials: 'same-origin' })
+  fetch('/files/' + ns + '/diagnosis/' + encodeURIComponent(name), { credentials: 'same-origin' })
     .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.text(); })
     .then(function (text) {
       var d = JSON.parse(text);

@@ -29,7 +29,7 @@ __export(diagnosis_exports, {
   diagnosisFileName: () => diagnosisFileName
 });
 module.exports = __toCommonJS(diagnosis_exports);
-const DIAG_FORMAT = "mc-diagnose-1";
+const DIAG_FORMAT = "mc-diagnosis-1";
 const DIAG_MAX_FRAMES = 5e3;
 const DIAG_MAX_MS = 30 * 6e4;
 const DIAG_STEPS = [
@@ -239,7 +239,7 @@ class DiagnosisRecorder {
 function diagnosisFileName(result) {
   const model = (result.models[0] || "unknown").replace(/[^A-Za-z0-9._-]/g, "");
   const stamp = result.createdAt.slice(0, 16).replace("T", "-").replace(":", "");
-  return `mc-diagnose-${model}-${stamp}.json`;
+  return `mc-diagnosis-${model}-${stamp}.json`;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

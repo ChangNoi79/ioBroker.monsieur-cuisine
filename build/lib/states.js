@@ -4,8 +4,8 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -27,11 +27,13 @@ __export(states_exports, {
   isFactoryName: () => isFactoryName
 });
 module.exports = __toCommonJS(states_exports);
-const ch = (id, en, de) => ({ id, type: "channel", common: { name: { en, de } } });
+var import_names = require("./names");
+const name = (en, de) => ({ en, de, ...import_names.NAME_TRANSLATIONS[en] });
+const ch = (id, en, de) => ({ id, type: "channel", common: { name: name(en, de) } });
 const st = (id, type, role, en, de, extra = {}) => ({
   id,
   type: "state",
-  common: { name: { en, de }, type, role, read: true, write: false, ...extra }
+  common: { name: name(en, de), type, role, read: true, write: false, ...extra }
 });
 const DEVICE_STATE_DEFS = [
   ch("info", "Device information", "Ger\xE4teinformation"),
@@ -67,10 +69,10 @@ const DEVICE_STATE_DEFS = [
   }),
   st("status.speed", "number", "value", "Speed level", "Stufe"),
   st("status.direction", "string", "text", "Direction (right/left)", "Drehrichtung (right/left)"),
-  st("status.remainingTime", "number", "value.interval", "Remaining time", "Restzeit", { unit: "s" }),
+  st("status.remainingTime", "number", "value.timer", "Remaining time", "Restzeit", { unit: "s" }),
   st("status.remainingTimeText", "string", "text", "Remaining time (mm:ss)", "Restzeit (mm:ss)"),
   st("status.elapsedTime", "number", "value.interval", "Elapsed time", "Verstrichene Zeit", { unit: "s" }),
-  st("status.totalTime", "number", "value.interval", "Total time", "Gesamtzeit", { unit: "s" }),
+  st("status.totalTime", "number", "value", "Total time", "Gesamtzeit", { unit: "s" }),
   st(
     "status.countdown",
     "boolean",
@@ -108,8 +110,8 @@ const OWN_DEFAULT_NAMES = /* @__PURE__ */ new Set([
   "Monsieur Cuisine",
   ...Object.values(MODEL_NAMES).map((n) => `Monsieur Cuisine ${n}`)
 ]);
-function isFactoryName(name, deviceId) {
-  const n = (name != null ? name : "").trim();
+function isFactoryName(name2, deviceId) {
+  const n = (name2 != null ? name2 : "").trim();
   if (!n) {
     return false;
   }
