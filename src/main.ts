@@ -7,7 +7,7 @@
 import * as utils from '@iobroker/adapter-core';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import { McAuthError, type PkcePair, authorizeUrl, newPkce, parseRedirect } from './lib/auth';
+import { type PkcePair, authorizeUrl, newPkce, parseRedirect } from './lib/auth';
 import { type DeviceStatus, isConnected, openGrpcStream } from './lib/grpc';
 import { LiveConnection } from './lib/live';
 import { DIAG_MAX_MS, DiagnosisRecorder, diagnosisFileName } from './lib/diagnosis';
@@ -33,6 +33,20 @@ const SESSION_FILE = 'session.json';
 interface StoredFile {
     session: SessionData;
     pendingLogin?: PkcePair & { created: number };
+}
+
+/** Error with an English message for the log and a localized text for the admin UI. */
+class UserError extends Error {
+    /**
+     * @param en English text (log)
+     * @param local text shown in the admin UI
+     */
+    constructor(
+        en: string,
+        public readonly local: string,
+    ) {
+        super(en);
+    }
 }
 
 class MonsieurCuisine extends utils.Adapter {
@@ -289,6 +303,8 @@ class MonsieurCuisine extends utils.Adapter {
         if (!obj?.command) {
             return;
         }
+        // without callback the answer goes to the log, which is always English
+        const de = !!obj.callback && this.german;
         // without callback (e.g. `iobroker message` on the command line) the answer goes to the log
         const reply = (res: Record<string, unknown>): void => {
             if (obj.callback) {
@@ -309,12 +325,12 @@ class MonsieurCuisine extends utils.Adapter {
             } else if (obj.command === 'login') {
                 const msg = obj.message as { redirect?: string } | string | undefined;
                 const redirect = typeof msg === 'string' ? msg : (msg?.redirect ?? '');
-                reply({ result: await this.finishLogin(redirect) });
+                reply({ result: await this.finishLogin(redirect, de) });
             } else if (obj.command === 'previewRecipe') {
                 reply({ result: previewRecipe(this.recipeFromMessage(obj.message)) });
             } else if (obj.command === 'createRecipe') {
                 const msg = (obj.message ?? {}) as { recipeId?: number };
-                const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId);
+                const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId, de);
                 reply({ result: res.text, recipeId: res.id, status: res.status });
             } else if (obj.command === 'getRecipe') {
                 const msg = (obj.message ?? {}) as { id?: number; own?: boolean };
@@ -327,7 +343,7 @@ class MonsieurCuisine extends utils.Adapter {
                         : await this.recipes!.get(Number(msg.id)),
                 });
             } else if (obj.command.startsWith('diag')) {
-                reply(await this.diagnosisCommand(obj.command));
+                reply(await this.diagnosisCommand(obj.command, de));
             } else if (obj.command === 'listRecipes') {
                 reply({ result: await this.recipes!.listOwnRecipes() });
             } else {
@@ -336,7 +352,7 @@ class MonsieurCuisine extends utils.Adapter {
         } catch (err) {
             const text = err instanceof Error ? err.message : String(err);
             this.log.warn(`${obj.command}: ${text}`);
-            reply({ error: text });
+            reply({ error: err instanceof UserError && de ? err.local : text });
         }
     }
 
@@ -344,9 +360,9 @@ class MonsieurCuisine extends utils.Adapter {
      * Guided diagnosis for other models: diagStart, diagNext, diagSkip, diagStop, diagDownload.
      *
      * @param command message command
+     * @param de answer in German
      */
-    private async diagnosisCommand(command: string): Promise<Record<string, unknown>> {
-        const de = this.german;
+    private async diagnosisCommand(command: string, de: boolean): Promise<Record<string, unknown>> {
         if (command === 'diagStart') {
             this.diag?.stop();
             this.diag = new DiagnosisRecorder(this.version ?? '', de);
@@ -411,8 +427,13 @@ class MonsieurCuisine extends utils.Adapter {
      *
      * @param recipe recipe in the simple format (validated)
      * @param recipeId id of an own recipe to update
+     * @param de answer in German
      */
-    async uploadRecipe(recipe: unknown, recipeId?: number): Promise<{ id: number; status: string; text: string }> {
+    async uploadRecipe(
+        recipe: unknown,
+        recipeId?: number,
+        de = false,
+    ): Promise<{ id: number; status: string; text: string }> {
         const payload = buildRecipePayload(recipe, this.config.language || 'de-DE');
         const res =
             recipeId !== undefined
@@ -421,7 +442,7 @@ class MonsieurCuisine extends utils.Adapter {
         this.log.info(
             `Own recipe ${recipeId !== undefined ? 'updated' : 'created'}: id ${res.id}, status ${res.status}`,
         );
-        const text = this.german
+        const text = de
             ? res.status === 'draft'
                 ? `Rezept als Entwurf angelegt (ID ${res.id}). Damit es am Gerät erscheint: auf der Monsieur-Cuisine-Website ein Bild hochladen und auf „privat“ stellen.`
                 : `Rezept gespeichert (ID ${res.id}, Status ${res.status}).`
@@ -431,25 +452,23 @@ class MonsieurCuisine extends utils.Adapter {
         return { ...res, text };
     }
 
-    private async finishLogin(redirect: string): Promise<string> {
+    private async finishLogin(redirect: string, de: boolean): Promise<string> {
         const pending = this.stored.pendingLogin;
         if (!pending || Date.now() - pending.created > PENDING_LOGIN_MAX_AGE_MS) {
-            throw new Error(
-                this.german
-                    ? 'Kein gültiger Anmeldelink offen. Bitte zuerst „Lidl-Anmeldelink erzeugen“ klicken.'
-                    : 'No valid login link pending. Please click "Create Lidl login link" first.',
+            throw new UserError(
+                'No valid login link pending. Please click "Create Lidl login link" first.',
+                'Kein gültiger Anmeldelink offen. Bitte zuerst „Lidl-Anmeldelink erzeugen“ klicken.',
             );
         }
         const { code, state } = parseRedirect(redirect);
         if (state && state !== pending.state) {
-            throw new McAuthError(
-                this.german
-                    ? 'Die Adresse gehört zu einem älteren Anmeldelink. Bitte den neuesten Link verwenden.'
-                    : 'The address belongs to an older login link. Please use the latest link.',
+            throw new UserError(
+                'The address belongs to an older login link. Please use the latest link.',
+                'Die Adresse gehört zu einem älteren Anmeldelink. Bitte den neuesten Link verwenden.',
             );
         }
         if (this.loginBusy) {
-            throw new Error(this.german ? 'Anmeldung läuft bereits' : 'Login already running');
+            throw new UserError('Login already running', 'Anmeldung läuft bereits');
         }
         this.loginBusy = true;
         try {
@@ -463,9 +482,7 @@ class MonsieurCuisine extends utils.Adapter {
         }
         await this.setStateChangedAsync('info.loginRequired', false, true);
         this.live?.start();
-        return this.german
-            ? 'Angemeldet. Der Adapter verbindet sich jetzt.'
-            : 'Logged in. The adapter is connecting now.';
+        return de ? 'Angemeldet. Der Adapter verbindet sich jetzt.' : 'Logged in. The adapter is connecting now.';
     }
 
     // --- live messages -------------------------------------------------------------

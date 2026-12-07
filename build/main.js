@@ -37,6 +37,16 @@ var import_states = require("./lib/states");
 var import_steps = require("./lib/steps");
 const PENDING_LOGIN_MAX_AGE_MS = 30 * 6e4;
 const SESSION_FILE = "session.json";
+class UserError extends Error {
+  /**
+   * @param en English text (log)
+   * @param local text shown in the admin UI
+   */
+  constructor(en, local) {
+    super(en);
+    this.local = local;
+  }
+}
 class MonsieurCuisine extends utils.Adapter {
   stored = { session: (0, import_session.newSessionData)() };
   session;
@@ -274,6 +284,7 @@ class MonsieurCuisine extends utils.Adapter {
     if (!(obj == null ? void 0 : obj.command)) {
       return;
     }
+    const de = !!obj.callback && this.german;
     const reply = (res) => {
       var _a2;
       if (obj.callback) {
@@ -293,12 +304,12 @@ class MonsieurCuisine extends utils.Adapter {
       } else if (obj.command === "login") {
         const msg = obj.message;
         const redirect = typeof msg === "string" ? msg : (_a = msg == null ? void 0 : msg.redirect) != null ? _a : "";
-        reply({ result: await this.finishLogin(redirect) });
+        reply({ result: await this.finishLogin(redirect, de) });
       } else if (obj.command === "previewRecipe") {
         reply({ result: (0, import_ownRecipe.previewRecipe)(this.recipeFromMessage(obj.message)) });
       } else if (obj.command === "createRecipe") {
         const msg = (_b = obj.message) != null ? _b : {};
-        const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId);
+        const res = await this.uploadRecipe(this.recipeFromMessage(obj.message), msg.recipeId, de);
         reply({ result: res.text, recipeId: res.id, status: res.status });
       } else if (obj.command === "getRecipe") {
         const msg = (_c = obj.message) != null ? _c : {};
@@ -309,7 +320,7 @@ class MonsieurCuisine extends utils.Adapter {
           result: msg.own ? await this.recipes.getOwnRecipe(Number(msg.id)) : await this.recipes.get(Number(msg.id))
         });
       } else if (obj.command.startsWith("diag")) {
-        reply(await this.diagnosisCommand(obj.command));
+        reply(await this.diagnosisCommand(obj.command, de));
       } else if (obj.command === "listRecipes") {
         reply({ result: await this.recipes.listOwnRecipes() });
       } else {
@@ -318,17 +329,17 @@ class MonsieurCuisine extends utils.Adapter {
     } catch (err) {
       const text = err instanceof Error ? err.message : String(err);
       this.log.warn(`${obj.command}: ${text}`);
-      reply({ error: text });
+      reply({ error: err instanceof UserError && de ? err.local : text });
     }
   }
   /**
    * Guided diagnosis for other models: diagStart, diagNext, diagSkip, diagStop, diagDownload.
    *
    * @param command message command
+   * @param de answer in German
    */
-  async diagnosisCommand(command) {
+  async diagnosisCommand(command, de) {
     var _a, _b;
-    const de = this.german;
     if (command === "diagStart") {
       (_a = this.diag) == null ? void 0 : _a.stop();
       this.diag = new import_diagnosis.DiagnosisRecorder((_b = this.version) != null ? _b : "", de);
@@ -390,32 +401,35 @@ class MonsieurCuisine extends utils.Adapter {
    *
    * @param recipe recipe in the simple format (validated)
    * @param recipeId id of an own recipe to update
+   * @param de answer in German
    */
-  async uploadRecipe(recipe, recipeId) {
+  async uploadRecipe(recipe, recipeId, de = false) {
     const payload = (0, import_ownRecipe.buildRecipePayload)(recipe, this.config.language || "de-DE");
     const res = recipeId !== void 0 ? await this.recipes.updateOwnRecipe(Number(recipeId), payload) : await this.recipes.createOwnRecipe(payload);
     this.log.info(
       `Own recipe ${recipeId !== void 0 ? "updated" : "created"}: id ${res.id}, status ${res.status}`
     );
-    const text = this.german ? res.status === "draft" ? `Rezept als Entwurf angelegt (ID ${res.id}). Damit es am Ger\xE4t erscheint: auf der Monsieur-Cuisine-Website ein Bild hochladen und auf \u201Eprivat\u201C stellen.` : `Rezept gespeichert (ID ${res.id}, Status ${res.status}).` : res.status === "draft" ? `Recipe created as draft (id ${res.id}). To show it on the appliance, add a picture on the Monsieur Cuisine website and set it to "private".` : `Recipe saved (id ${res.id}, status ${res.status}).`;
+    const text = de ? res.status === "draft" ? `Rezept als Entwurf angelegt (ID ${res.id}). Damit es am Ger\xE4t erscheint: auf der Monsieur-Cuisine-Website ein Bild hochladen und auf \u201Eprivat\u201C stellen.` : `Rezept gespeichert (ID ${res.id}, Status ${res.status}).` : res.status === "draft" ? `Recipe created as draft (id ${res.id}). To show it on the appliance, add a picture on the Monsieur Cuisine website and set it to "private".` : `Recipe saved (id ${res.id}, status ${res.status}).`;
     return { ...res, text };
   }
-  async finishLogin(redirect) {
+  async finishLogin(redirect, de) {
     var _a, _b;
     const pending = this.stored.pendingLogin;
     if (!pending || Date.now() - pending.created > PENDING_LOGIN_MAX_AGE_MS) {
-      throw new Error(
-        this.german ? "Kein g\xFCltiger Anmeldelink offen. Bitte zuerst \u201ELidl-Anmeldelink erzeugen\u201C klicken." : 'No valid login link pending. Please click "Create Lidl login link" first.'
+      throw new UserError(
+        'No valid login link pending. Please click "Create Lidl login link" first.',
+        "Kein g\xFCltiger Anmeldelink offen. Bitte zuerst \u201ELidl-Anmeldelink erzeugen\u201C klicken."
       );
     }
     const { code, state } = (0, import_auth.parseRedirect)(redirect);
     if (state && state !== pending.state) {
-      throw new import_auth.McAuthError(
-        this.german ? "Die Adresse geh\xF6rt zu einem \xE4lteren Anmeldelink. Bitte den neuesten Link verwenden." : "The address belongs to an older login link. Please use the latest link."
+      throw new UserError(
+        "The address belongs to an older login link. Please use the latest link.",
+        "Die Adresse geh\xF6rt zu einem \xE4lteren Anmeldelink. Bitte den neuesten Link verwenden."
       );
     }
     if (this.loginBusy) {
-      throw new Error(this.german ? "Anmeldung l\xE4uft bereits" : "Login already running");
+      throw new UserError("Login already running", "Anmeldung l\xE4uft bereits");
     }
     this.loginBusy = true;
     try {
@@ -428,7 +442,7 @@ class MonsieurCuisine extends utils.Adapter {
     }
     await this.setStateChangedAsync("info.loginRequired", false, true);
     (_b = this.live) == null ? void 0 : _b.start();
-    return this.german ? "Angemeldet. Der Adapter verbindet sich jetzt." : "Logged in. The adapter is connecting now.";
+    return de ? "Angemeldet. Der Adapter verbindet sich jetzt." : "Logged in. The adapter is connecting now.";
   }
   // --- live messages -------------------------------------------------------------
   handleMessage(msg) {
