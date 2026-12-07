@@ -149,7 +149,7 @@ number, device name and tokens are removed. The adapter never sends anything on 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.1 (2026-12-07)
 * (Christian Hofmann) all timers run through the adapter (cleared on unload), waits use `adapter.delay()`
 * (Christian Hofmann) admin 7.6.17 or newer required, tests also with Node.js 26, CI and Dependabot updated for the ioBroker repository checker, releases are published by GitHub Actions (trusted publishing)
 * (Christian Hofmann) fix: at adapter start the values of the last run (e.g. state "running", remaining time) stayed until the appliance sent something; they are now reset and `info.online` is false until the first message (#8)

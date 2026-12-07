@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "monsieur-cuisine",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "news": {
+      "0.2.1": {
+        "en": "Fix: values of the last run are reset at adapter start while the appliance is offline. All timers run through the adapter. Requires admin 7.6.17 or newer. Releases are now published with provenance (trusted publishing).",
+        "de": "Korrektur: Werte des letzten Laufs werden beim Adapterstart zurückgesetzt, solange das Gerät offline ist. Alle Zeitgeber laufen über den Adapter. Benötigt admin 7.6.17 oder neuer. Versionen werden jetzt mit Herkunftsnachweis veröffentlicht (Trusted Publishing).",
+        "ru": "Исправление: значения последнего запуска сбрасываются при старте адаптера, пока устройство не в сети. Все таймеры работают через адаптер. Требуется admin 7.6.17 или новее. Версии теперь публикуются с подтверждением происхождения (trusted publishing).",
+        "pt": "Correção: os valores da última execução são repostos ao iniciar o adaptador enquanto o aparelho está offline. Todos os temporizadores passam pelo adaptador. Requer admin 7.6.17 ou mais recente. As versões são agora publicadas com proveniência (trusted publishing).",
+        "nl": "Correctie: waarden van de laatste run worden bij het starten van de adapter teruggezet zolang het apparaat offline is. Alle timers lopen via de adapter. Vereist admin 7.6.17 of nieuwer. Releases worden nu met herkomst gepubliceerd (trusted publishing).",
+        "fr": "Correction : les valeurs de la dernière exécution sont réinitialisées au démarrage de l'adaptateur tant que l'appareil est hors ligne. Tous les minuteurs passent par l'adaptateur. Nécessite admin 7.6.17 ou plus récent. Les versions sont désormais publiées avec provenance (trusted publishing).",
+        "it": "Correzione: i valori dell'ultima esecuzione vengono azzerati all'avvio dell'adattatore finché l'apparecchio è offline. Tutti i timer passano dall'adattatore. Richiede admin 7.6.17 o successivo. Le versioni sono ora pubblicate con provenienza (trusted publishing).",
+        "es": "Corrección: los valores de la última ejecución se restablecen al iniciar el adaptador mientras el aparato está desconectado. Todos los temporizadores pasan por el adaptador. Requiere admin 7.6.17 o posterior. Las versiones se publican ahora con procedencia (trusted publishing).",
+        "pl": "Poprawka: wartości z ostatniego przebiegu są resetowane przy starcie adaptera, gdy urządzenie jest offline. Wszystkie timery działają przez adapter. Wymaga admin 7.6.17 lub nowszego. Wersje są teraz publikowane z potwierdzeniem pochodzenia (trusted publishing).",
+        "uk": "Виправлення: значення останнього запуску скидаються під час старту адаптера, поки пристрій не в мережі. Усі таймери працюють через адаптер. Потрібен admin 7.6.17 або новіший. Версії тепер публікуються з підтвердженням походження (trusted publishing).",
+        "zh-cn": "修复：设备离线时，适配器启动时会重置上次运行的数值。所有定时器均通过适配器运行。需要 admin 7.6.17 或更高版本。版本现通过可信发布（附来源证明）发布。"
+      },
       "0.2.0": {
         "en": "BREAKING: every appliance now has its own folder (e.g. MC3_0_a1b2c3); status.* and recipe.* moved below it, device.* became <device>.info.* - please adjust scripts and visualisations. Drag the bookmark \"MC-Code holen\" into the bookmarks bar again (new copy button). Compact (MC0.5) support (untested), several appliances per account, fixes for elapsed time and late messages after \"done\".",
         "de": "ACHTUNG: Jedes Gerät hat jetzt einen eigenen Ordner (z. B. MC3_0_a1b2c3); status.* und recipe.* liegen darunter, aus device.* wurde <gerät>.info.* – bitte Skripte und Visualisierungen anpassen. Das Lesezeichen „MC-Code holen“ neu in die Lesezeichenleiste ziehen (neuer Kopier-Knopf). Compact (MC0.5) (ungetestet), mehrere Geräte je Konto, Korrekturen für vergangene Zeit und verspätete Meldungen nach „fertig“.",
