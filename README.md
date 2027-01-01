@@ -197,7 +197,7 @@ Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 MIT License
 
-Copyright (c) 2026 Christian Hofmann <nextgen.ai.advisory@gmail.com>
+Copyright (c) 2026-2027 Christian Hofmann <nextgen.ai.advisory@gmail.com>
 
 Parts of this software are ported from [ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine),
 Copyright (c) 2026 MrVain74, MIT License. Compact (MC0.5) and multi-device support based on a
